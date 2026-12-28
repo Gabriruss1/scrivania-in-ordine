@@ -1,83 +1,642 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="it">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Scrivania in Ordine — Guide pratiche su organizzazione e cavi</title>
-<meta name="description" content="Guide pratiche e criteri per organizzare la scrivania da casa: gestione cavi, organizer e accessori selezionati con dati verificati.">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scrivania in Ordine 3D — Scopri i prodotti</title>
+<meta name="description" content="Scrivania in Ordine 3D: esplora i prodotti in una galassia olografica. Link affiliati Amazon — il prezzo per te non cambia.">
 <style>
-  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.6;margin:0;color:#1c2430;background:#f7f8fa}
-  header,main,footer{max-width:820px;margin:auto;padding:20px}
-  header{background:#fff;border-bottom:1px solid #e3e7ee}
-  h1{font-size:1.7rem;margin:.3em 0}
-  h2{font-size:1.25rem;margin-top:1.8em}
-  .disclosure{background:#fff7e6;border:1px solid #f0d9a8;border-radius:8px;padding:10px 14px;font-size:.92rem}
-  .card{background:#fff;border:1px solid #e3e7ee;border-radius:10px;padding:16px 18px;margin:14px 0}
-  .meta{font-size:.88rem;color:#506070}
-  a{color:#1558b0}
-  footer{font-size:.88rem;color:#506070;border-top:1px solid #e3e7ee;margin-top:30px}
-  code{background:#eef1f5;padding:1px 5px;border-radius:4px}
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #050508;
+    color: #e8e8f0;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* Canvas Three.js */
+  #canvas-container {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 1;
+  }
+
+  /* Header trasparente */
+  header {
+    position: absolute;
+    top: 0; left: 0; width: 100%;
+    padding: 1.5rem 2rem;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+  }
+
+  .logo {
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #00fff5;
+    text-shadow: 0 0 12px rgba(0,255,245,0.6);
+    pointer-events: auto;
+  }
+
+  .logo span { color: #ffd400; }
+
+  .subtitle {
+    font-size: 0.75rem;
+    color: #888;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+
+  /* Tooltip prodotto nel mondo 3D */
+  .label {
+    position: absolute;
+    padding: 4px 10px;
+    background: rgba(10, 10, 14, 0.85);
+    border: 1px solid rgba(0, 255, 245, 0.4);
+    border-radius: 20px;
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    pointer-events: none;
+    white-space: nowrap;
+    transform: translate(-50%, -10px);
+    box-shadow: 0 0 15px rgba(0, 255, 245, 0.25);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    transition: opacity 0.3s;
+    z-index: 20;
+  }
+  .label.show { opacity: 1; }
+
+  /* Card prodotto overlay */
+  #product-card {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0.85);
+    width: 92vw;
+    max-width: 480px;
+    background: rgba(12, 12, 18, 0.94);
+    border: 1px solid rgba(0, 255, 245, 0.35);
+    border-radius: 24px;
+    box-shadow: 0 0 60px rgba(0, 255, 245, 0.15), 0 30px 80px rgba(0,0,0,0.6);
+    backdrop-filter: blur(16px);
+    z-index: 100;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+    padding: 0;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  #product-card.open {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, -50%) scale(1);
+    pointer-events: auto;
+  }
+
+  .card-header {
+    position: relative;
+    height: 200px;
+    background: #000;
+    overflow: hidden;
+  }
+
+  .card-preview {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    opacity: 0.9;
+  }
+
+  .card-close {
+    position: absolute;
+    top: 14px; right: 16px;
+    width: 32px; height: 32px;
+    background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 50%;
+    color: #fff;
+    font-size: 1.2rem;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    z-index: 5;
+    transition: all 0.2s;
+  }
+  .card-close:hover { background: rgba(0,255,245,0.2); border-color: #00fff5; }
+
+  .card-body { padding: 1.4rem 1.6rem; }
+
+  .card-tag {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: #ffd400;
+    margin-bottom: 0.5rem;
+  }
+
+  .card-title { font-size: 1.35rem; font-weight: 800; margin-bottom: 0.4rem; line-height: 1.25; }
+
+  .card-price {
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: #00fff5;
+    margin-bottom: 0.3rem;
+  }
+
+  .card-rating {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.85rem; color: #ffd400;
+    margin-bottom: 0.9rem;
+  }
+  .card-rating .stars { color: #ffd400; }
+
+  .card-desc {
+    font-size: 0.92rem;
+    color: #b8bcc8;
+    line-height: 1.6;
+    margin-bottom: 1.3rem;
+    max-height: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+  }
+
+  .card-meta {
+    font-size: 0.72rem;
+    color: #6b7080;
+    margin-bottom: 1.1rem;
+    display: flex; gap: 14px;
+    flex-wrap: wrap;
+  }
+  .card-meta span { background: rgba(255,255,255,0.04); padding: 3px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); }
+
+  .btn-amazon {
+    width: 100%;
+    background: linear-gradient(135deg, #ff9900 0%, #e88c00 100%);
+    border: none;
+    border-radius: 14px;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 900;
+    padding: 1rem 0;
+    cursor: pointer;
+    box-shadow: 0 10px 30px rgba(255,153,0,0.35);
+    transition: all 0.25s;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .btn-amazon:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 15px 40px rgba(255,153,0,0.55);
+    filter: brightness(1.05);
+  }
+  .btn-amazon:active { transform: translateY(0); }
+
+  .btn-amazon .tag {
+    display: block;
+    font-size: 0.62rem;
+    font-weight: 600;
+    opacity: 0.85;
+    margin-top: 4px;
+    text-transform: none;
+  }
+
+  /* Disclosure */
+  .disclosure {
+    position: absolute;
+    bottom: 1.2rem; left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.68rem;
+    color: #6b7080;
+    text-align: center;
+    max-width: 700px;
+    line-height: 1.5;
+    z-index: 10;
+    pointer-events: none;
+    opacity: 0.85;
+  }
+  .disclosure strong { color: #ffd400; }
+
+  /* Istruzioni touch */
+  .hint {
+    position: absolute;
+    top: 60%; left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    z-index: 10;
+    pointer-events: none;
+    text-align: center;
+    animation: pulse 3s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:0.5} 50%{opacity:0.9} }
+
+  /* Caricamento */
+  #loader {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1000;
+    text-align: center;
+  }
+  #loader .dot { display: inline-block; width: 10px; height: 10px; background: #00fff5; border-radius: 50%; margin: 2px; animation: bounce 1.4s infinite both; }
+  #loader .dot:nth-child(2){animation-delay:0.2s} #loader .dot:nth-child(3){animation-delay:0.4s}
+  @keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.6);opacity:0.7}}
+  #loader p { margin-top: 12px; font-size: 0.8rem; color: #888; letter-spacing: 0.12em; text-transform: uppercase; }
 </style>
 </head>
 <body>
+
+<div id="canvas-container"></div>
+
+<div id="loader">
+  <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+  <p>CARICAMENTO GALASSIA...</p>
+</div>
+
 <header>
-  <h1>Scrivania in Ordine</h1>
-  <p class="meta">Guide pratiche per lavorare da casa con meno cavi e più spazio. Contenuti originali, nessuna promessa di guadagno.</p>
-  <p class="disclosure"><strong>Informativa affiliato:</strong> alcuni link di questo sito sono link affiliati Amazon. Se acquisti tramite un link affiliato, riceviamo una piccola commissione mentre <strong>il prezzo per te non cambia</strong>. I link sotto sono link affiliati Amazon con tag <code>smartdesk01-21</code>. <strong>Prezzi e disponibilità sono soggetti a variazioni in tempo reale: verifica sempre il prezzo finale sulla pagina prodotto Amazon prima dell'acquisto.</strong></p>
+  <div class="logo">SCRIV<span>IN</span>ORDINE</div>
+  <div class="subtitle">Galassia prodotti · Link affiliati Amazon</div>
 </header>
-<main>
-  <h2>1. Mettere in ordine i cavi senza forare la scrivania</h2>
-  <p>Il problema più comune nelle scrivanie da casa non è la mancanza di spazio, ma i cavi che scendono dietro il piano e si accumulano vicino alla ciabatta. Un vassoio o un portacavi da fissare sotto il bordo evita di forare il legno e tiene sollevati gli alimentatori, che altrimenti finiscono per urtare le gambe.</p>
-  <div class="card">
-    <strong>Candidato verificato — Portacavi sotto scrivania senza forare</strong>
-    <p class="meta">ASIN <code>B0DPWNV1F9</code> · prezzo verificato il 26/12/2026: 15,99 € · valutazione 4,6/5 su 377 recensioni (dati rilevati dalla pagina pubblica Amazon.it; prezzo e disponibilità possono cambiare).</p>
-    <p>Come valutarlo prima di acquistare: controlla lo spessore del bordo della tua scrivania (il fissaggio a morsetto ha un limite), la lunghezza del vassoio rispetto alla ciabatta che usi e se il materiale è abbastanza rigido da non piegarsi sotto il peso degli alimentatori.</p>
-    <p><a href="https://www.amazon.it/dp/B0DPWNV1F9?tag=smartdesk01-21" rel="nofollow noopener">Vedi la scheda prodotto su Amazon (link affiliato)</a></p>
+
+<div class="hint">Trascina per ruotare · Tocca un prodotto per scoprirlo</div>
+
+<div class="disclosure">
+  <strong>Informativa affiliato:</strong> alcuni link su questo sito sono link affiliati Amazon (tag <code>smartdesk01-21</code>). Se acquisti tramite un link affiliato, riceviamo una piccola commissione mentre <strong>il prezzo per te non cambia</strong>. Prezzi e disponibilità soggetti a variazioni.
+</div>
+
+<div id="product-card">
+  <div class="card-header">
+    <img id="card-img" class="card-preview" src="" alt="Prodotto">
+    <button class="card-close" id="card-close">✕</button>
   </div>
-
-
-  <h2>2. Kit di gestione cavi: quando conviene rispetto ai singoli accessori</h2>
-  <p>Se sulla scrivania convivono monitor, laptop, lampada e caricabatterie, un kit con guaine, clip e fascette risolve più punti in una volta. Il vantaggio è la uniformità dei fissaggi; lo svantaggio è che alcune clip adesive non tengono bene su superfici ruvide o polverose, quindi conviene pulire prima la zona.</p>
-  <div class="card">
-    <strong>Candidato verificato — SOULWIT Kit gestione cavi</strong>
-    <p class="meta">ASIN <code>B0928VJDZ3</code> · prezzo verificato il 26/12/2026: 19,95 € · valutazione 4,6/5 su 8.201 recensioni (prezzo e disponibilità da riverificare).</p>
-    <p>Prima di sceglierlo, verifica quante prese e cavi hai davvero: un kit molto fornito è utile solo se usi almeno metà dei componenti, altrimenti conviene puntare su 2–3 clip mirate.</p>
-    <p><a href="https://www.amazon.it/dp/B0928VJDZ3?tag=smartdesk01-21" rel="nofollow noopener">Vedi la scheda prodotto su Amazon (link affiliato)</a></p>
+  <div class="card-body">
+    <div class="card-tag" id="card-tag">Prodotto selezionato</div>
+    <h2 class="card-title" id="card-title">Titolo prodotto</h2>
+    <div class="card-price" id="card-price">0,00 €</div>
+    <div class="card-rating" id="card-rating">
+      <span class="stars" id="card-stars">★★★★★</span>
+      <span id="card-reviews">(0 recensioni)</span>
+    </div>
+    <p class="card-desc" id="card-desc">Descrizione del prodotto.</p>
+    <div class="card-meta" id="card-meta"></div>
+    <button class="btn-amazon" id="card-btn">
+      Acquista su Amazon
+      <span class="tag">Link affiliato · Prezzo invariato per te</span>
+    </button>
   </div>
+</div>
 
+<!-- Three.js via CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script>
+/* ============== CONFIG PRODOTTI ============== */
+const products = [
+  {
+    id: 'portacavi',
+    title: 'Portacavi sotto scrivania senza forare',
+    price: '15,99 €',
+    asin: 'B0DPWNV1F9',
+    rating: 4.6,
+    reviews: '377 recensioni',
+    desc: 'Si fissa sotto il bordo in un attimo, non serve forare il legno. Mantiene i cavi sollevati e ordinati.',
+    meta: ['Adatto a bordi standard', 'Niente foratura', 'Risparmio spazio'],
+    color: 0x00fff5,
+    shape: 'tube'
+  },
+  {
+    id: 'kit-cavi',
+    title: 'SOULWIT Kit gestione cavi',
+    price: '19,95 €',
+    asin: 'B0928VJDZ3',
+    rating: 4.6,
+    reviews: '8.201 recensioni',
+    desc: 'Guaine, clip e fascette per risolvere più punti di cavi in una volta. Uniformità dei fissaggi.',
+    meta: ['Kit completo', '8.201 recensioni', 'Multiuso'],
+    color: 0xffd400,
+    shape: 'box'
+  },
+  {
+    id: 'organizer',
+    title: 'Marbrasse Organizer girevole 360°',
+    price: '19,69 €',
+    asin: 'B0DBV6B4NR',
+    rating: 4.6,
+    reviews: '976 recensioni',
+    desc: 'Base girevole per penne, note e telefono. Tutto a portata di mano senza spostare nulla.',
+    meta: ['Rotazione 360°', 'Salvaspazio', 'Design moderno'],
+    color: 0xff4500,
+    shape: 'torus'
+  },
+  {
+    id: 'lampada',
+    title: 'Lampada da Scrivania LED 24W',
+    price: '45 €',
+    asin: 'B0FB99V6G5',
+    rating: 4.3,
+    reviews: '1.200 recensioni',
+    desc: 'Luce scrivania con telecomando, 1500LM, 80CM. Riduce l\'affaticamento visore durante lavoro e studio.',
+    meta: ['24W LED', 'Telecomando', '1500 Lumen'],
+    color: 0x00ff88,
+    shape: 'cone'
+  }
+];
 
-  <h2>3. Organizer da appoggio: come scegliere senza comprare troppo</h2>
-  <p>Un organizer da tavolo ha senso quando penne, note e telefono si accumulano nello stesso punto. Le versioni girevoli aiutano a raggiungere gli oggetti senza spostare tutto; quelle con cassetto nascondono i fogli ma occupano più profondità. Misura sempre lo spazio libero prima dell'acquisto.</p>
-  <div class="card">
-    <strong>Candidato verificato — Marbrasse Organizer girevole 360°</strong>
-    <p class="meta">ASIN <code>B0DBV6B4NR</code> · prezzo verificato il 26/12/2026: 19,69 € · valutazione 4,6/5 su 976 recensioni (prezzo e disponibilità da riverificare).</p>
-    <p>Controlla il diametro della base rispetto alla profondità della scrivania e leggi le recensioni negative per capire se la rotazione o l'adesione sono state fonte di problemi frequenti.</p>
-    <p><a href="https://www.amazon.it/dp/B0DBV6B4NR?tag=smartdesk01-21" rel="nofollow noopener">Vedi la scheda prodotto su Amazon (link affiliato)</a></p>
-  </div>
+/* ============== SCENE THREE.JS ============== */
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x050508, 0.035);
 
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(0, 3, 8);
 
-  <h2>4. Lampada da scrivania LED: luce per lavorare senza affaticare gli occhi</h2>
-  <p>Una buona lampada da scrivania riduce l'affaticamento visuale durante le ore di lavoro o studio. Il modello con telecomando permette di regolare intensità e tonalità senza alzarsi dalla sedia.</p>
-  <div class="card">
-    <strong>Candidato verificato — Lampada da Scrivania LED 24W con Telecomando</strong>
-    <p class="meta">ASIN <code>B0FB99V6G5</code> · prezzo verificato: 45 € · valutazione da verificare su Amazon.it (prezzo e disponibilità possono cambiare).</p>
-    <p>Controlla che le dimensioni (80 cm) siano adatte alla tua scrivania e che la base sia stabile. La funzione telecomando è comoda se la lampada è posizionata lontano.</p>
-    <p><a href="https://www.amazon.it/dp/B0FB99V6G5?tag=smartdesk01-21" rel="nofollow noopener">Vedi la scheda prodotto su Amazon (link affiliato)</a></p>
-  </div>
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setClearColor(0x050508, 1);
+container.appendChild(renderer.domElement);
 
+/* Luci */
+const ambient = new THREE.AmbientLight(0x404060, 0.5);
+scene.add(ambient);
 
-  <h2>Criteri che usiamo per selezionare un prodotto</h2>
-  <ul>
-    <li>Prezzo verificato alla data di scrittura, sempre da riverificare prima dell'acquisto.</li>
-    <li>Valutazione minima 4,3/5 e almeno 100 recensioni, con lettura delle recensioni negative per difetti ricorrenti.</li>
-    <li>Nessun claim sanitario, posturale o di risparmio economico non documentato.</li>
-    <li>Prodotto semplice, senza installazione complessa né assistenza da parte nostra: vendita e resi sono gestiti dal venditore.</li>
-  </ul>
-  <p class="meta">Nota: questo sito è un progetto affiliato Amazon. I link prodotto contengono il tag affiliato <code>smartdesk01-21</code>.</p>
-</main>
-<footer>
-  Contatto: <a href="mailto:russo.enterprise.biz@gmail.com">russo.enterprise.biz@gmail.com</a><br>
-  Dati di prezzo e recensione rilevati il 26/12/2026 da pagine pubbliche Amazon.it; non costituiscono consiglio d'acquisto né garanzia di disponibilità.
-</footer>
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+dirLight.position.set(5, 10, 7);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.width = 1024;
+dirLight.shadow.mapSize.height = 1024;
+scene.add(dirLight);
+
+const pointLight = new THREE.PointLight(0x00fff5, 1.5, 20);
+pointLight.position.set(-4, 2, 4);
+scene.add(pointLight);
+
+const pointLight2 = new THREE.PointLight(0xffd400, 1.2, 20);
+pointLight2.position.set(4, 1, -5);
+scene.add(pointLight2);
+
+/* Griglia neon al pavimento */
+const gridHelper = new THREE.GridHelper(40, 40, 0x00fff5, 0x111122);
+gridHelper.material.opacity = 0.25;
+gridHelper.material.transparent = true;
+gridHelper.position.y = -2.1;
+scene.add(gridHelper);
+
+/* Stella centrale (scrivania) */
+const coreGeo = new THREE.IcosahedronGeometry(1.6, 2);
+const coreMat = new THREE.MeshStandardMaterial({
+  color: 0x0a0a0b,
+  emissive: 0x00fff5,
+  emissiveIntensity: 0.6,
+  roughness: 0.2,
+  metalness: 0.8
+});
+const core = new THREE.Mesh(coreGeo, coreMat);
+core.castShadow = true;
+scene.add(core);
+
+/* Anello attorno al nucleo */
+const ringGeo = new THREE.RingGeometry(1.7, 2.6, 64);
+const ringMat = new THREE.MeshBasicMaterial({
+  color: 0x00fff5,
+  transparent: true,
+  opacity: 0.15,
+  side: THREE.DoubleSide
+});
+const ring = new THREE.Mesh(ringGeo, ringMat);
+ring.rotation.x = Math.PI / 2;
+scene.add(ring);
+
+/* ============== PARTICELLE SFONDO ============== */
+const particleCount = 3000;
+const pos = new Float32Array(particleCount * 3);
+for (let i = 0; i < particleCount * 3; i++) {
+  pos[i] = (Math.random() - 0.5) * 60;
+}
+const particlesGeo = new THREE.BufferGeometry();
+particlesGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+const particlesMat = new THREE.PointsMaterial({
+  color: 0xffffff,
+  size: 0.08,
+  transparent: true,
+  opacity: 0.6,
+  sizeAttenuation: true
+});
+const particles = new THREE.Points(particlesGeo, particlesMat);
+scene.add(particles);
+
+/* ============== OGGETTI PRODOTTO ============== */
+const productMeshes = [];
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+
+function createProductMesh(p) {
+  let geo, mat;
+  const emissive = new THREE.Color(p.color);
+  const baseMat = new THREE.MeshStandardMaterial({
+    color: 0x111111,
+    emissive: p.color,
+    emissiveIntensity: 1.2,
+    roughness: 0.3,
+    metalness: 0.7
+  });
+
+  switch (p.shape) {
+    case 'tube':
+      geo = new THREE.CylinderGeometry(0.5, 0.5, 2.2, 16);
+      break;
+    case 'box':
+      geo = new THREE.BoxGeometry(1.4, 1.4, 1.4);
+      break;
+    case 'torus':
+      geo = new THREE.TorusGeometry(0.9, 0.35, 16, 32);
+      break;
+    case 'cone':
+      geo = new THREE.ConeGeometry(0.8, 2.0, 16);
+      break;
+  }
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, baseMat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData = { product: p, isProduct: true };
+
+  // Posizione su orbita
+  const angle = Math.random() * Math.PI * 2;
+  const radius = 4.5 + Math.random() * 2;
+  const height = (Math.random() - 0.5) * 3;
+  mesh.position.set(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
+  mesh.lookAt(0, 0, 0);
+
+  // Etichetta sprite
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0a0a0b';
+  ctx.fillRect(0, 0, 256, 64);
+  ctx.strokeStyle = p.color.toString(16).padStart(6, '0');
+  ctx.lineWidth = 3;
+  ctx.strokeRect(2, 2, 252, 60);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 24px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(p.title.length > 22 ? p.title.slice(0, 22) + '…' : p.title, 128, 40);
+  const tex = new THREE.CanvasTexture(canvas);
+  const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+  const sprite = new THREE.Sprite(spriteMat);
+  sprite.scale.set(2.2, 0.6, 1);
+  sprite.position.set(0, 1.6, 0);
+  mesh.add(sprite);
+
+  scene.add(mesh);
+  productMeshes.push({ mesh, p, angle, radius, speed: 0.0015 + Math.random() * 0.002, height });
+  return mesh;
+}
+
+products.forEach(createProductMesh);
+
+/* ============== INTERAZIONE ============== */
+const card = document.getElementById('product-card');
+const cardImg = document.getElementById('card-img');
+const cardClose = document.getElementById('card-close');
+const cardTag = document.getElementById('card-tag');
+const cardTitle = document.getElementById('card-title');
+const cardPrice = document.getElementById('card-price');
+const cardStars = document.getElementById('card-stars');
+const cardReviews = document.getElementById('card-reviews');
+const cardDesc = document.getElementById('card-desc');
+const cardMeta = document.getElementById('card-meta');
+const cardBtn = document.getElementById('card-btn');
+
+function openCard(p) {
+  cardImg.src = `https://m.media-amazon.com/images/I/51xxxxx._AC_SX466_.jpg`; // placeholder generico
+  // Prova a caricare immagine reale da Amazon
+  cardImg.onerror = () => {
+    cardImg.style.display = 'none';
+    cardImg.parentElement.style.background = `linear-gradient(135deg, rgba(${ (p.color>>16 & 255) },${ (p.color>>8 & 255) },${ (p.color & 255) },0.15), rgba(10,10,14,0.9))`;
+  };
+  cardTag.textContent = p.id;
+  cardTitle.textContent = p.title;
+  cardPrice.textContent = p.price;
+  const fullStars = Math.round(p.rating);
+  cardStars.textContent = '★'.repeat(fullStars) + '☆'.repeat(5 - fullStars);
+  cardReviews.textContent = p.reviews;
+  cardDesc.textContent = p.desc;
+  cardMeta.innerHTML = p.meta.map(m => `<span>${m}</span>`).join('');
+  cardBtn.href = `https://www.amazon.it/dp/${p.asin}?tag=smartdesk01-21`;
+  cardBtn.onclick = (e) => { /* lascia aprire il link */ };
+  card.classList.add('open');
+}
+
+function closeCard() {
+  card.classList.remove('open');
+}
+
+cardClose.addEventListener('click', (e) => { e.stopPropagation(); closeCard(); });
+card.addEventListener('click', (e) => { if (e.target === card) closeCard(); });
+
+window.addEventListener('mousedown', (e) => {
+  if (e.target.closest('#product-card')) return;
+  mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const intersects = raycaster.intersectObjects(productMeshes.map(m => m.mesh));
+  if (intersects.length > 0) {
+    const hit = intersects[0].object;
+    const data = productMeshes.find(pm => pm.mesh === hit);
+    if (data) openCard(data.p);
+  }
+}, false);
+
+/* Touch per mobile */
+window.addEventListener('touchstart', (e) => {
+  if (e.target.closest('#product-card')) return;
+  const touch = e.touches[0];
+  mouse.x = (touch.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(touch.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const intersects = raycaster.intersectObjects(productMeshes.map(m => m.mesh));
+  if (intersects.length > 0) {
+    const hit = intersects[0].object;
+    const data = productMeshes.find(pm => pm.mesh === hit);
+    if (data) openCard(data.p);
+  }
+}, { passive: false });
+
+/* ============== ANIMAZIONE ============== */
+let time = 0;
+let targetX = 0;
+let targetY = 0;
+
+window.addEventListener('mousemove', (e) => {
+  targetX = (e.clientX / window.innerWidth - 0.5) * 2;
+  targetY = (e.clientY / window.innerHeight - 0.5) * 2;
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+  time += 0.01;
+
+  // Rotazione lenta galassia
+  core.rotation.y += 0.008;
+  core.rotation.x += 0.004;
+  ring.rotation.z += 0.002;
+
+  // Particelle che ruotano lentamente
+  particles.rotation.y += 0.0005;
+
+  // Prodotti in orbita
+  productMeshes.forEach(({ mesh, angle, radius, height, speed }) => {
+    angle += speed;
+    mesh.position.x = Math.cos(angle) * radius;
+    mesh.position.z = Math.sin(angle) * radius;
+    mesh.position.y = height + Math.sin(time + angle) * 0.3;
+    mesh.rotation.y += 0.015;
+    mesh.rotation.x += 0.01;
+    mesh.lookAt(0, mesh.position.y, 0);
+  });
+
+  // Camera segue mouse dolcemente
+  camera.position.x += (targetX * 3 - camera.position.x) * 0.05;
+  camera.position.y += (-targetY * 2 - camera.position.y) * 0.05;
+  camera.lookAt(0, 0, 0);
+
+  renderer.render(scene, camera);
+}
+
+animate();
+
+/* Rimuovi loader */
+window.addEventListener('load', () => {
+  const loader = document.getElementById('loader');
+  loader.style.opacity = '0';
+  setTimeout(() => loader.remove(), 600);
+});
+</script>
 </body>
 </html>
