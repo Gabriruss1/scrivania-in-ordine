@@ -3,21 +3,30 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Scrivania in Ordine 3D — Scopri i prodotti</title>
-<meta name="description" content="Scrivania in Ordine 3D: esplora i prodotti in una vetrina tridimensionale. Link affiliati Amazon — il prezzo per te non cambia.">
+<title>Scrivania in Ordine 3D — Vetrina prodotti</title>
+<meta name="description" content="Scrivania in Ordine 3D: esplora i prodotti in una vetrina tridimensionale realistica. Link affiliati Amazon — il prezzo per te non cambia.">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
+  :root {
+    --bg: #0b0b10;
+    --accent: #00fff5;
+    --gold: #ffd400;
+    --card: rgba(18, 18, 26, 0.94);
+    --text: #e8e8f0;
+    --muted: #8a8ea0;
+  }
+
   body {
-    background: #0a0a0f;
-    color: #e8e8f0;
-    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif;
     overflow: hidden;
     height: 100vh;
     width: 100vw;
   }
 
-  /* Canvas Three.js */
+  /* Canvas */
   #canvas-container {
     position: absolute;
     top: 0; left: 0;
@@ -30,7 +39,7 @@
     position: absolute;
     top: 0; left: 0; width: 100%;
     padding: 1.2rem 2rem;
-    z-index: 10;
+    z-index: 20;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -38,63 +47,63 @@
   }
 
   .logo {
-    font-size: 1.3rem;
+    font-size: 1.35rem;
     font-weight: 900;
-    letter-spacing: 0.15em;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: #00fff5;
-    text-shadow: 0 0 15px rgba(0,255,245,0.5);
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(0,255,245,0.45);
     pointer-events: auto;
   }
-  .logo span { color: #ffd400; }
+  .logo span { color: var(--gold); }
 
   .subtitle {
-    font-size: 0.7rem;
-    color: #888;
-    letter-spacing: 0.15em;
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    opacity: 0.8;
+    opacity: 0.85;
     pointer-events: auto;
   }
 
-  /* Etichette prodotto sempre visibili nel mondo 3D */
+  /* Etichette prodotto sempre visibili */
   .label {
     position: absolute;
-    padding: 6px 14px;
+    padding: 5px 14px;
     background: rgba(12, 12, 18, 0.92);
-    border: 2px solid rgba(255, 212, 0, 0.5);
-    border-radius: 16px;
+    border: 2px solid rgba(255, 212, 0, 0.45);
+    border-radius: 14px;
     color: #fff;
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     font-weight: 800;
     pointer-events: none;
     white-space: nowrap;
-    transform: translate(-50%, -120%);
-    box-shadow: 0 0 20px rgba(255, 212, 0, 0.3);
+    transform: translate(-50%, -110%);
+    box-shadow: 0 0 18px rgba(255, 212, 0, 0.25);
     backdrop-filter: blur(6px);
     opacity: 0;
-    transition: opacity 0.3s;
-    z-index: 20;
+    transition: opacity 0.25s;
+    z-index: 25;
   }
   .label.show { opacity: 1; }
 
-  /* Card prodotto overlay */
+  /* Card prodotto */
   #product-card {
     position: absolute;
     top: 50%; left: 50%;
-    transform: translate(-50%, -50%) scale(0.8);
+    transform: translate(-50%, -50%) scale(0.75);
     width: 90vw;
-    max-width: 520px;
-    max-height: 85vh;
-    background: rgba(14, 14, 22, 0.96);
-    border: 1px solid rgba(0, 255, 245, 0.3);
-    border-radius: 28px;
-    box-shadow: 0 0 80px rgba(0, 255, 245, 0.15), 0 40px 100px rgba(0,0,0,0.7);
-    backdrop-filter: blur(24px);
+    max-width: 560px;
+    max-height: 88vh;
+    background: var(--card);
+    border: 1px solid rgba(0, 255, 245, 0.25);
+    border-radius: 30px;
+    box-shadow: 0 0 90px rgba(0, 255, 245, 0.12), 0 40px 120px rgba(0,0,0,0.75);
+    backdrop-filter: blur(28px);
     z-index: 100;
     opacity: 0;
     visibility: hidden;
-    transition: all 0.4s cubic-bezier(0.25, 1, 0.35, 1);
+    transition: all 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
     padding: 0;
     overflow-y: auto;
     pointer-events: none;
@@ -109,163 +118,165 @@
 
   .card-header {
     position: relative;
-    height: 220px;
-    background: #000;
+    height: 230px;
+    background: #050508;
     overflow: hidden;
-    border-radius: 28px 28px 0 0;
+    border-radius: 30px 30px 0 0;
   }
 
   .card-preview {
     width: 100%; height: 100%;
     object-fit: cover;
-    opacity: 0.92;
+    opacity: 0.95;
   }
 
   .card-close {
     position: absolute;
-    top: 18px; right: 20px;
-    width: 40px; height: 40px;
-    background: rgba(0,0,0,0.6);
-    border: 1px solid rgba(255,255,255,0.4);
+    top: 20px; right: 22px;
+    width: 44px; height: 44px;
+    background: rgba(0,0,0,0.55);
+    border: 1px solid rgba(255,255,255,0.35);
     border-radius: 50%;
     color: #fff;
-    font-size: 1.4rem;
+    font-size: 1.6rem;
+    line-height: 1;
     display: flex; align-items: center; justify-content: center;
     cursor: pointer;
-    z-index: 5;
+    z-index: 6;
     transition: all 0.2s;
+    user-select: none;
   }
-  .card-close:hover { background: rgba(0,255,245,0.25); border-color: #00fff5; }
+  .card-close:hover { background: rgba(0,255,245,0.25); border-color: var(--accent); transform: rotate(90deg); }
 
-  .card-body { padding: 1.8rem 2rem 2rem; }
+  .card-body { padding: 2rem 2.2rem 2.2rem; }
 
-  .card-tag {
-    display: inline-block;
-    font-size: 0.7rem;
+  .card-kicker {
+    font-size: 0.72rem;
     font-weight: 900;
     text-transform: uppercase;
-    letter-spacing: 0.18em;
-    color: #ffd400;
-    margin-bottom: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    margin-bottom: 0.55rem;
   }
 
-  .card-title { font-size: 1.5rem; font-weight: 900; margin-bottom: 0.4rem; line-height: 1.3; }
+  .card-title { font-size: 1.6rem; font-weight: 900; margin-bottom: 0.4rem; line-height: 1.3; letter-spacing: -0.02em; }
 
   .card-price {
-    font-size: 1.8rem;
+    font-size: 2rem;
     font-weight: 900;
-    color: #00fff5;
-    margin-bottom: 0.4rem;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
   }
 
   .card-rating {
-    display: flex; align-items: center; gap: 8px;
-    font-size: 0.9rem; color: #ffd400;
-    margin-bottom: 1.2rem;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 0.9rem; color: var(--gold);
+    margin-bottom: 1.3rem;
   }
-  .card-rating .stars { color: #ffd400; }
+  .card-rating .stars { color: var(--gold); }
 
   .card-desc {
-    font-size: 1rem;
-    color: #c4c8d4;
-    line-height: 1.7;
-    margin-bottom: 1.6rem;
-    max-height: 140px;
+    font-size: 1.02rem;
+    color: #c8ccd6;
+    line-height: 1.75;
+    margin-bottom: 1.8rem;
+    max-height: 160px;
     overflow: hidden;
     text-overflow: ellipsis;
     display: -webkit-box;
-    -webkit-line-clamp: 6;
+    -webkit-line-clamp: 7;
     -webkit-box-orient: vertical;
   }
 
-  .card-meta {
+  .card-features {
     display: flex; gap: 10px;
-    margin-bottom: 1.8rem;
+    margin-bottom: 2rem;
     flex-wrap: wrap;
   }
-  .card-meta span {
-    font-size: 0.78rem;
+  .card-features span {
+    font-size: 0.8rem;
     color: #fff;
-    background: rgba(255,255,255,0.06);
-    padding: 6px 14px;
-    border-radius: 12px;
-    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.05);
+    padding: 7px 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.08);
+    font-weight: 700;
   }
 
   .btn-amazon {
     width: 100%;
     background: linear-gradient(135deg, #ff9900 0%, #e88c00 100%);
     border: none;
-    border-radius: 16px;
+    border-radius: 18px;
     color: #fff;
     font-size: 1.05rem;
     font-weight: 900;
-    padding: 1.1rem 0;
+    padding: 1.15rem 0;
     cursor: pointer;
-    box-shadow: 0 12px 40px rgba(255,153,0,0.4);
-    transition: all 0.25s;
+    box-shadow: 0 14px 45px rgba(255,153,0,0.45);
+    transition: all 0.28s;
     text-transform: uppercase;
     letter-spacing: 0.08em;
   }
   .btn-amazon:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 18px 50px rgba(255,153,0,0.55);
+    transform: translateY(-4px);
+    box-shadow: 0 20px 55px rgba(255,153,0,0.6);
     filter: brightness(1.1);
   }
   .btn-amazon:active { transform: translateY(0); }
   .btn-amazon .tag {
     display: block;
-    font-size: 0.66rem;
+    font-size: 0.68rem;
     font-weight: 600;
     opacity: 0.85;
-    margin-top: 5px;
+    margin-top: 6px;
     text-transform: none;
   }
 
   /* Disclosure */
   .disclosure {
     position: absolute;
-    bottom: 1rem; left: 50%;
+    bottom: 1.1rem; left: 50%;
     transform: translateX(-50%);
-    font-size: 0.72rem;
-    color: #6b7080;
+    font-size: 0.7rem;
+    color: var(--muted);
     text-align: center;
-    max-width: 800px;
+    max-width: 820px;
     line-height: 1.6;
-    z-index: 10;
+    z-index: 20;
     pointer-events: none;
     opacity: 0.9;
   }
-  .disclosure strong { color: #ffd400; }
-  .disclosure code { color: #00fff5; background: rgba(0,255,245,0.1); padding: 2px 6px; border-radius: 4px; }
+  .disclosure strong { color: var(--gold); }
+  .disclosure code { color: var(--accent); background: rgba(0,255,245,0.08); padding: 2px 7px; border-radius: 5px; }
 
-  /* Istruzioni touch semplici */
+  /* Hint */
   .hint {
     position: absolute;
-    bottom: 3rem; left: 50%;
+    bottom: 3.2rem; left: 50%;
     transform: translateX(-50%);
-    font-size: 0.8rem;
-    color: rgba(255,255,255,0.55);
-    letter-spacing: 0.14em;
+    font-size: 0.78rem;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    z-index: 10;
+    z-index: 20;
     pointer-events: none;
     text-align: center;
-    animation: pulse 3s infinite;
+    animation: pulse 3.5s infinite;
   }
-  @keyframes pulse { 0%,100%{opacity:0.55} 50%{opacity:0.95} }
+  @keyframes pulse { 0%,100%{opacity:0.5} 50%{opacity:0.95} }
 
-  /* Caricamento */
+  /* Loader */
   #loader {
     position: absolute; top: 50%; left: 50%;
     transform: translate(-50%, -50%);
     z-index: 1000;
     text-align: center;
   }
-  #loader .dot { display: inline-block; width: 12px; height: 12px; background: #00fff5; border-radius: 50%; margin: 3px; animation: bounce 1.4s infinite both; }
+  #loader .dot { display: inline-block; width: 14px; height: 14px; background: var(--accent); border-radius: 50%; margin: 3px; animation: bounce 1.4s infinite both; }
   #loader .dot:nth-child(2){animation-delay:0.2s} #loader .dot:nth-child(3){animation-delay:0.4s}
-  @keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.7);opacity:0.7}}
-  #loader p { margin-top: 14px; font-size: 0.85rem; color: #888; letter-spacing: 0.15em; text-transform: uppercase; }
+  @keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.8);opacity:0.6}}
+  #loader p { margin-top: 16px; font-size: 0.85rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; }
 </style>
 </head>
 <body>
@@ -279,10 +290,10 @@
 
 <header>
   <div class="logo">SCRIV<span>IN</span>ORDINE</div>
-  <div class="subtitle">Vetrina prodotti · Link affiliati Amazon</div>
+  <div class="subtitle">Vetrina prodotti 3D · Link affiliati Amazon</div>
 </header>
 
-<div class="hint">Tocca un prodotto per scoprirlo · Trascina per ruotare</div>
+<div class="hint">Ruota con il dito · Tocca un prodotto per aprirlo</div>
 
 <div class="disclosure">
   <strong>Informativa affiliato:</strong> alcuni link su questo sito sono link affiliati Amazon (tag <code>smartdesk01-21</code>). Se acquisti tramite un link affiliato, riceviamo una piccola commissione mentre <strong>il prezzo per te non cambia</strong>. Prezzi e disponibilità soggetti a variazioni.
@@ -294,7 +305,7 @@
     <button class="card-close" id="card-close">✕</button>
   </div>
   <div class="card-body">
-    <div class="card-tag" id="card-tag">Prodotto selezionato</div>
+    <div class="card-kicker" id="card-kicker">Prodotto selezionato</div>
     <h2 class="card-title" id="card-title">Titolo prodotto</h2>
     <div class="card-price" id="card-price">0,00 €</div>
     <div class="card-rating" id="card-rating">
@@ -302,7 +313,7 @@
       <span id="card-reviews">(0 recensioni)</span>
     </div>
     <p class="card-desc" id="card-desc">Descrizione del prodotto.</p>
-    <div class="card-meta" id="card-meta"></div>
+    <div class="card-features" id="card-features"></div>
     <button class="btn-amazon" id="card-btn">
       Acquista su Amazon
       <span class="tag">Link affiliato · Prezzo invariato per te</span>
@@ -310,259 +321,400 @@
   </div>
 </div>
 
-<!-- Three.js via CDN -->
+<!-- Three.js core -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<!-- OrbitControls -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 /* ============== CONFIG PRODOTTI ============== */
 const products = [
   {
     id: 'portacavi',
     title: 'Portacavi sotto scrivania',
-    subtitle: 'Senza forare, si fissa in un attimo',
+    kicker: 'Senza forare, si fissa in un attimo',
     price: '15,99 €',
     asin: 'B0DPWNV1F9',
     rating: 4.6,
     reviews: '377 recensioni',
-    desc: 'Si fissa sotto il bordo della scrivania senza forare il legno. Mantiene cavi e alimentatori sollevati e ordinati. Salva spazio e protegge i cavi.',
-    meta: ['Niente foratura', 'Adatto a bordi standard', 'Salva spazio'],
+    desc: 'Si fissa sotto il bordo della scrivania senza forare il legno. Mantiene cavi e alimentatori sollevati e ordinati, salvando spazio e proteggendo i cavi.',
+    features: ['Niente foratura', 'Adatto a bordi standard', 'Salva spazio'],
     color: 0x00fff5,
     shape: 'cable-tray',
-    emoji: '🔌'
+    emoji: '🔌',
+    pos: { x: -2.6, y: 0, z: 0.8 },
+    rot: { x: 0, y: 0, z: 0 }
   },
   {
     id: 'kit-cavi',
     title: 'SOULWIT Kit gestione cavi',
-    subtitle: 'Guaine, clip e fascette',
+    kicker: 'Guaine, clip e fascette',
     price: '19,95 €',
     asin: 'B0928VJDZ3',
     rating: 4.6,
     reviews: '8.201 recensioni',
     desc: 'Kit completo con guaine, clip adesive e fascette per gestire tutti i cavi di monitor, laptop e caricabatterie in un unico sistema ordinato.',
-    meta: ['Kit completo', '8.201 recensioni', 'Multiuso'],
+    features: ['Kit completo', '8.201 recensioni', 'Multiuso'],
     color: 0xffd400,
     shape: 'cable-kit',
-    emoji: '🧩'
+    emoji: '🧩',
+    pos: { x: 0.8, y: 0, z: -2.4 },
+    rot: { x: 0, y: 0.4, z: 0 }
   },
   {
     id: 'organizer',
     title: 'Marbrasse Organizer 360°',
-    subtitle: 'Base girevole da tavolo',
+    kicker: 'Base girevole da tavolo',
     price: '19,69 €',
     asin: 'B0DBV6B4NR',
     rating: 4.6,
     reviews: '976 recensioni',
     desc: 'Organizer da appoggio con rotazione a 360°. Ideale per penne, note, telefono e piccoli oggetti da tenere sempre a portata di mano.',
-    meta: ['Rotazione 360°', 'Salvaspazio', 'Design moderno'],
+    features: ['Rotazione 360°', 'Salvaspazio', 'Design moderno'],
     color: 0xff6b35,
     shape: 'organizer',
-    emoji: '🗄️'
+    emoji: '🗄️',
+    pos: { x: 2.4, y: 0, z: 0.6 },
+    rot: { x: 0, y: -0.5, z: 0 }
   },
   {
     id: 'lampada',
     title: 'Lampada da Scrivania LED 24W',
-    subtitle: 'Luce per lavorare e studiare',
+    kicker: 'Luce per lavorare e studiare',
     price: '45 €',
     asin: 'B0FB99V6G5',
     rating: 4.3,
     reviews: '1.200 recensioni',
     desc: 'Lampada LED con telecomando, 1500 Lumen, lunghezza 80 cm. Riduce l\'affaticamento visivo durante lavoro, studio o lettura serale.',
-    meta: ['24W LED', 'Telecomando', '1500 Lumen'],
+    features: ['24W LED', 'Telecomando', '1500 Lumen'],
     color: 0x00ff88,
     shape: 'lamp',
-    emoji: '💡'
+    emoji: '💡',
+    pos: { x: -0.4, y: 0, z: 2.6 },
+    rot: { x: 0, y: 0, z: 0 }
   }
 ];
 
 /* ============== SCENE THREE.JS ============== */
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0a0a0f);
-scene.fog = new THREE.FogExp2(0x0a0a0f, 0.04);
+scene.background = new THREE.Color(0x0b0b10);
+scene.fog = new THREE.FogExp2(0x0b0b10, 0.05);
 
-const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
-camera.position.set(0, 2, 7);
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(0, 3.5, 7);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setClearColor(0x0a0a0f, 1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setClearColor(0x0b0b10, 1);
 container.appendChild(renderer.domElement);
 
 /* Luci */
-const ambient = new THREE.AmbientLight(0xffffff, 0.5);
+const ambient = new THREE.AmbientLight(0xffffff, 0.45);
 scene.add(ambient);
 
-const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
-dirLight.position.set(5, 10, 5);
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+dirLight.position.set(4, 8, 4);
 dirLight.castShadow = true;
-dirLight.shadow.mapSize.width = 1024;
-dirLight.shadow.mapSize.height = 1024;
+dirLight.shadow.mapSize.width = 2048;
+dirLight.shadow.mapSize.height = 2048;
+dirLight.shadow.camera.near = 0.5;
+dirLight.shadow.camera.far = 20;
+dirLight.shadow.camera.left = -6;
+dirLight.shadow.camera.right = 6;
+dirLight.shadow.camera.top = 6;
+dirLight.shadow.camera.bottom = -6;
 scene.add(dirLight);
 
-const fillLight = new THREE.PointLight(0x00fff5, 1.0, 20);
-fillLight.position.set(-5, 2, 3);
+const fillLight = new THREE.PointLight(0x00fff5, 0.9, 18);
+fillLight.position.set(-4, 2, 3);
 scene.add(fillLight);
 
-const fillLight2 = new THREE.PointLight(0xffd400, 0.8, 20);
-fillLight2.position.set(5, 1, -4);
+const fillLight2 = new THREE.PointLight(0xffd400, 0.7, 18);
+fillLight2.position.set(4, 1, -4);
 scene.add(fillLight2);
 
-/* Griglia neon al pavimento */
-const gridHelper = new THREE.GridHelper(50, 50, 0x00fff5, 0x1a1a22);
-gridHelper.material.opacity = 0.3;
+/* Pavimento griglia scura */
+const gridHelper = new THREE.GridHelper(60, 60, 0x1a1a22, 0x0d0d12);
+gridHelper.material.opacity = 0.35;
 gridHelper.material.transparent = true;
-gridHelper.position.y = -2.5;
+gridHelper.position.y = -1.51;
 scene.add(gridHelper);
 
-/* Stella centrale decorativa */
-const coreGeo = new THREE.IcosahedronGeometry(1.4, 1);
-const coreMat = new THREE.MeshStandardMaterial({
-  color: 0x0a0a0f,
-  emissive: 0x00fff5,
-  emissiveIntensity: 0.8,
-  roughness: 0.1,
+/* Riflesso pavimento (specchio sfocato) */
+const planeGeo = new THREE.PlaneGeometry(40, 40);
+const planeMat = new THREE.MeshStandardMaterial({
+  color: 0x050508,
+  roughness: 0.05,
   metalness: 0.9
 });
-const core = new THREE.Mesh(coreGeo, coreMat);
-core.castShadow = true;
-scene.add(core);
+const floorReflect = new THREE.Mesh(planeGeo, planeMat);
+floorReflect.rotation.x = -Math.PI / 2;
+floorReflect.position.y = -1.5;
+floorReflect.receiveShadow = true;
+scene.add(floorReflect);
 
-/* Anello centrale */
-const ringGeo = new THREE.RingGeometry(1.6, 2.4, 80);
-const ringMat = new THREE.MeshBasicMaterial({
-  color: 0x00fff5,
-  transparent: true,
-  opacity: 0.12,
-  side: THREE.DoubleSide
+/* OrbitControls */
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.rotateSpeed = 0.6;
+controls.zoomSpeed = 0.8;
+controls.minDistance = 3;
+controls.maxDistance = 14;
+controls.minPolarAngle = 0.1;
+controls.maxPolarAngle = Math.PI / 2 - 0.05;
+controls.enablePan = false;
+controls.autoRotate = false;
+controls.autoRotateSpeed = 0.5;
+
+/* ============== SCRIVANIA 3D ============== */
+// Piano scrivania (legno)
+const deskTopGeo = new THREE.BoxGeometry(4.2, 0.35, 2.6);
+const deskTopMat = new THREE.MeshStandardMaterial({
+  color: 0x5d4037,
+  roughness: 0.4,
+  metalness: 0.1,
+  emissive: 0x2a1b10,
+  emissiveIntensity: 0.15
 });
-const ring = new THREE.Mesh(ringGeo, ringMat);
-ring.rotation.x = Math.PI / 2;
-scene.add(ring);
+const deskTop = new THREE.Mesh(deskTopGeo, deskTopMat);
+deskTop.position.set(0, 0.6, 0);
+deskTop.castShadow = true;
+deskTop.receiveShadow = true;
+scene.add(deskTop);
 
-/* Particelle sfondo */
-const particleCount = 2500;
-const pos = new Float32Array(particleCount * 3);
-for (let i = 0; i < particleCount * 3; i++) {
-  pos[i] = (Math.random() - 0.5) * 70;
-}
-const particlesGeo = new THREE.BufferGeometry();
-particlesGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-const particlesMat = new THREE.PointsMaterial({
-  color: 0xffffff,
-  size: 0.07,
-  transparent: true,
-  opacity: 0.5,
-  sizeAttenuation: true
+// Bordo piano (spessore)
+const deskEdgeGeo = new THREE.BoxGeometry(4.2, 0.12, 2.6);
+const deskEdgeMat = new THREE.MeshStandardMaterial({
+  color: 0x3e2723,
+  roughness: 0.5,
+  metalness: 0.05
 });
-const particles = new THREE.Points(particlesGeo, particlesMat);
-scene.add(particles);
+const deskEdge = new THREE.Mesh(deskEdgeGeo, deskEdgeMat);
+deskEdge.position.set(0, 0.425, 0);
+deskEdge.castShadow = true;
+deskEdge.receiveShadow = true;
+scene.add(deskEdge);
 
-/* ============== MODelli 3D PRODOTTI ============== */
+// Gambe scrivania (metallo)
+const legGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.8, 12);
+const legMat = new THREE.MeshStandardMaterial({
+  color: 0x222222,
+  roughness: 0.3,
+  metalness: 0.8
+});
+const legPositions = [
+  { x: -1.85, z: -1.05 }, { x: 1.85, z: -1.05 },
+  { x: -1.85, z: 1.05 }, { x: 1.85, z: 1.05 }
+];
+legPositions.forEach(p => {
+  const leg = new THREE.Mesh(legGeo, legMat);
+  leg.position.set(p.x, 0.2, p.z);
+  leg.castShadow = true;
+  leg.receiveShadow = true;
+  scene.add(leg);
+});
+
+// Traversa sotto scrivania
+const braceGeo = new THREE.BoxGeometry(3.2, 0.06, 0.06);
+const braceMat = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.9 });
+const brace1 = new THREE.Mesh(braceGeo, braceMat);
+brace1.position.set(0, 0.22, -0.9);
+brace1.rotation.z = Math.PI / 2;
+scene.add(brace1);
+const brace2 = new THREE.Mesh(braceGeo, braceMat);
+brace2.position.set(0, 0.22, 0.9);
+brace2.rotation.z = Math.PI / 2;
+scene.add(brace2);
+
+/* ============== MODELLI PRODOTTI ============== */
 const productMeshes = [];
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
 
 function createProductMesh(p) {
-  let geo;
-  const mat = new THREE.MeshStandardMaterial({
-    color: 0x111111,
+  let geo, mat;
+  const baseCol = new THREE.Color(p.color);
+
+  const matMain = new THREE.MeshStandardMaterial({
+    color: 0x1a1a1a,
     emissive: p.color,
-    emissiveIntensity: 1.0,
+    emissiveIntensity: 0.9,
     roughness: 0.25,
-    metalness: 0.8
+    metalness: 0.75
+  });
+  const matAccent = new THREE.MeshStandardMaterial({
+    color: p.color,
+    roughness: 0.2,
+    metalness: 0.85
   });
 
+  const group = new THREE.Group();
+
   switch (p.shape) {
-    case 'cable-tray': // portacavi: tubo lungo e sottile
-      geo = new THREE.CylinderGeometry(0.25, 0.25, 2.6, 16);
-      geo.rotateX(Math.PI / 2);
+    case 'cable-tray': // vassoio portacavi: base bassa + bordo
+      // base
+      const trayBase = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 0.9), matMain);
+      trayBase.position.y = 0.09;
+      trayBase.castShadow = true; trayBase.receiveShadow = true;
+      group.add(trayBase);
+      // bordo anteriore
+      const trayFront = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.5, 0.08), matAccent);
+      trayFront.position.set(0, 0.36, -0.46);
+      trayFront.castShadow = true; trayFront.receiveShadow = true;
+      group.add(trayFront);
+      // bordo posteriore
+      const trayBack = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.5, 0.08), matAccent);
+      trayBack.position.set(0, 0.36, 0.46);
+      trayBack.castShadow = true; trayBack.receiveShadow = true;
+      group.add(trayBack);
+      // morsetto laterale
+      const clipL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.4, 0.3), matAccent);
+      clipL.position.set(-0.62, 0.32, 0);
+      clipL.castShadow = true; clipL.receiveShadow = true;
+      group.add(clipL);
+      const clipR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.4, 0.3), matAccent);
+      clipR.position.set(0.62, 0.32, 0);
+      clipR.castShadow = true; clipR.receiveShadow = true;
+      group.add(clipR);
       break;
-    case 'cable-kit': // kit cavi: scatola compatta
-      geo = new THREE.BoxGeometry(1.2, 0.8, 1.2);
+
+    case 'cable-kit': // kit cavi: rotolo + fascette
+      const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.35, 24), matMain);
+      roll.rotation.x = Math.PI / 2;
+      roll.position.y = 0.175;
+      roll.castShadow = true; roll.receiveShadow = true;
+      group.add(roll);
+      // fascetta
+      const tie = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 8, 16), matAccent);
+      tie.rotation.x = Math.PI / 2;
+      tie.position.set(0, 0.175, 0);
+      group.add(tie);
+      // clip adesiva
+      const clip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.28), matAccent);
+      clip.position.set(0.5, 0.175, -0.5);
+      clip.castShadow = true; clip.receiveShadow = true;
+      group.add(clip);
       break;
-    case 'organizer': // organizer: torus (anello)
-      geo = new THREE.TorusGeometry(0.9, 0.3, 16, 32);
+
+    case 'organizer': // organizer: base circolare + scomparti alti
+      const baseOrg = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.18, 32), matMain);
+      baseOrg.position.y = 0.09;
+      baseOrg.castShadow = true; baseOrg.receiveShadow = true;
+      group.add(baseOrg);
+      // 3 scomparti alti
+      for (let i = 0; i < 3; i++) {
+        const ang = (i / 3) * Math.PI * 2;
+        const comp = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.7, 16), matAccent);
+        comp.position.set(Math.cos(ang) * 0.6, 0.44, Math.sin(ang) * 0.6);
+        comp.castShadow = true; comp.receiveShadow = true;
+        group.add(comp);
+      }
       break;
-    case 'lamp': // lampada: cono alto
-      geo = new THREE.ConeGeometry(0.7, 2.4, 16);
+
+    case 'lamp': // lampada: base + stelo + paralume
+      const baseLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.25, 24), matMain);
+      baseLamp.position.y = 0.125;
+      baseLamp.castShadow = true; baseLamp.receiveShadow = true;
+      group.add(baseLamp);
+      // stelo
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.1, 16), matAccent);
+      stem.position.y = 0.8;
+      stem.castShadow = true; stem.receiveShadow = true;
+      group.add(stem);
+      // paralume
+      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.75, 0.55, 24), matMain);
+      shade.position.y = 1.45;
+      shade.castShadow = true; shade.receiveShadow = true;
+      group.add(shade);
+      // luce interna paralume
+      const lampLight = new THREE.PointLight(p.color, 1.2, 6);
+      lampLight.position.set(0, 1.45, 0);
+      group.add(lampLight);
       break;
   }
-  geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  mesh.userData = { product: p, isProduct: true };
 
-  // Posizione su orbita attorno al centro
-  const angle = Math.random() * Math.PI * 2;
-  const radius = 5.5 + Math.random() * 1.5;
-  const y = (Math.random() - 0.5) * 1.5;
-  mesh.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
-  mesh.lookAt(0, y, 0);
+  group.position.set(p.pos.x, p.pos.y, p.pos.z);
+  group.rotation.set(p.rot.x, p.rot.y, p.rot.z);
+  group.userData = { product: p, isProduct: true };
+  group.castShadow = true;
+  group.receiveShadow = true;
+  scene.add(group);
+  productMeshes.push(group);
 
-  // Etichetta sprite sopra ogni prodotto
+  // Etichetta sprite sopra prodotto
   const canvas = document.createElement('canvas');
-  canvas.width = 512; canvas.height = 128;
+  canvas.width = 512; canvas.height = 140;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#0a0a0f';
-  ctx.fillRect(0, 0, 512, 128);
-  ctx.strokeStyle = p.color.toString(16).padStart(6, '0');
-  ctx.lineWidth = 5;
-  ctx.strokeRect(4, 4, 504, 120);
+  ctx.fillStyle = '#0b0b10';
+  ctx.fillRect(0, 0, 512, 140);
+  ctx.strokeStyle = baseCol.toString(16).padStart(6, '0');
+  ctx.lineWidth = 6;
+  ctx.strokeRect(4, 4, 504, 132);
   ctx.fillStyle = '#fff';
-  ctx.font = 'bold 42px sans-serif';
+  ctx.font = 'bold 44px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(p.title, 256, 62);
-  ctx.fillStyle = p.color.toString(16).padStart(6, '0');
-  ctx.font = 'bold 30px sans-serif';
-  ctx.fillText(p.price, 256, 102);
+  ctx.fillText(p.title, 256, 70);
+  ctx.fillStyle = baseCol.toString(16).padStart(6, '0');
+  ctx.font = 'bold 34px sans-serif';
+  ctx.fillText(p.price, 256, 114);
   const tex = new THREE.CanvasTexture(canvas);
   const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
   const sprite = new THREE.Sprite(spriteMat);
-  sprite.scale.set(4.5, 1.1, 1);
-  sprite.position.set(0, 1.8, 0);
-  mesh.add(sprite);
+  sprite.scale.set(5.2, 1.4, 1);
+  sprite.position.set(0, 1.5, 0);
+  group.add(sprite);
 
-  scene.add(mesh);
-  productMeshes.push({ mesh, p, angle, radius, speed: 0.001 + Math.random() * 0.0015, baseY: y });
-  return mesh;
+  return group;
 }
 
-products.forEach(createProductMesh);
+products.forEach((p, i) => {
+  createProductMesh(p);
+});
 
 /* ============== INTERAZIONE ============== */
 const card = document.getElementById('product-card');
 const cardImg = document.getElementById('card-img');
 const cardClose = document.getElementById('card-close');
-const cardTag = document.getElementById('card-tag');
+const cardKicker = document.getElementById('card-kicker');
 const cardTitle = document.getElementById('card-title');
 const cardPrice = document.getElementById('card-price');
 const cardStars = document.getElementById('card-stars');
 const cardReviews = document.getElementById('card-reviews');
 const cardDesc = document.getElementById('card-desc');
-const cardMeta = document.getElementById('card-meta');
+const cardFeatures = document.getElementById('card-features');
 const cardBtn = document.getElementById('card-btn');
 
 function openCard(p) {
+  // Immagine Amazon con fallback
   cardImg.src = `https://m.media-amazon.com/images/I/51${p.id.slice(0,4)}xx._AC_SX466_.jpg`;
   cardImg.onerror = () => {
     cardImg.style.display = 'none';
-    cardImg.parentElement.style.background = `linear-gradient(135deg, rgba(${ (p.color>>16 & 255) },${ (p.color>>8 & 255) },${ (p.color & 255) },0.12), #0a0a0f)`;
-    cardImg.parentElement.style.display = 'flex';
-    cardImg.parentElement.style.alignItems = 'center';
-    cardImg.parentElement.style.justifyContent = 'center';
-    cardImg.parentElement.innerHTML = `<div style="font-size:80px;color:#fff">${p.emoji}</div>`;
+    const header = cardImg.parentElement;
+    header.style.background = `linear-gradient(135deg, rgba(${ (p.color>>16 & 255) },${ (p.color>>8 & 255) },${ (p.color & 255) },0.18), #050508)`;
+    header.style.display = 'flex';
+    header.style.alignItems = 'center';
+    header.style.justifyContent = 'center';
+    header.innerHTML = `<div style="font-size:96px;color:#fff">${p.emoji}</div>` + header.querySelector('.card-close').outerHTML;
+    // Ricrea il bottone close dopo l'innerHTML
+    header.querySelector('.card-close').onclick = (e) => { e.stopPropagation(); closeCard(); };
   };
-  cardTag.textContent = p.subtitle;
+  cardKicker.textContent = p.kicker;
   cardTitle.textContent = p.title;
   cardPrice.textContent = p.price;
   const fullStars = Math.round(p.rating);
   cardStars.textContent = '★'.repeat(fullStars) + '☆'.repeat(5 - fullStars);
   cardReviews.textContent = p.reviews;
   cardDesc.textContent = p.desc;
-  cardMeta.innerHTML = p.meta.map(m => `<span>${m}</span>`).join('');
+  cardFeatures.innerHTML = p.features.map(f => `<span>${f}</span>`).join('');
   cardBtn.href = `https://www.amazon.it/dp/${p.asin}?tag=smartdesk01-21`;
+  cardBtn.target = '_blank';
+  cardBtn.rel = 'nofollow noopener';
   card.classList.add('open');
+  controls.autoRotate = false;
 }
 
 function closeCard() {
@@ -577,10 +729,12 @@ window.addEventListener('mousedown', (e) => {
   mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
   mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(mouse, camera);
-  const intersects = raycaster.intersectObjects(productMeshes.map(m => m.mesh));
+  const intersects = raycaster.intersectObjects(productMeshes, true);
   if (intersects.length > 0) {
-    const data = productMeshes.find(pm => pm.mesh === intersects[0].object);
-    if (data) openCard(data.p);
+    // Trova il gruppo genitore
+    let obj = intersects[0].object;
+    while (obj && !obj.userData.isProduct) obj = obj.parent;
+    if (obj && obj.userData.product) openCard(obj.userData.product);
   }
 }, false);
 
@@ -590,49 +744,47 @@ window.addEventListener('touchstart', (e) => {
   mouse.x = (touch.clientX / window.innerWidth) * 2 - 1;
   mouse.y = -(touch.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(mouse, camera);
-  const intersects = raycaster.intersectObjects(productMeshes.map(m => m.mesh));
+  const intersects = raycaster.intersectObjects(productMeshes, true);
   if (intersects.length > 0) {
-    const data = productMeshes.find(pm => pm.mesh === intersects[0].object);
-    if (data) openCard(data.p);
+    let obj = intersects[0].object;
+    while (obj && !obj.userData.isProduct) obj = obj.parent;
+    if (obj && obj.userData.product) openCard(obj.userData.product);
   }
 }, { passive: false });
 
-/* Etichette 2D sempre visibili sopra i prodotti (per mobile/desktop) */
+/* Etichette 2D sempre visibili */
+const labels = {};
+function createLabel(p) {
+  const el = document.createElement('div');
+  el.id = 'label-' + p.id;
+  el.className = 'label';
+  el.innerHTML = `<strong>${p.emoji} ${p.title}</strong><br>${p.price}`;
+  document.body.appendChild(el);
+  return el;
+}
+products.forEach(p => { labels[p.id] = createLabel(p); });
+
 function updateLabels() {
-  productMeshes.forEach(({ mesh, p }) => {
+  productMeshes.forEach((mesh, i) => {
+    const p = products[i];
     const vector = new THREE.Vector3();
     vector.setFromMatrixPosition(mesh.matrixWorld);
     vector.project(camera);
     const x = (vector.x * 0.5 + 0.5) * window.innerWidth;
     const y = (-(vector.y * 0.5) + 0.5) * window.innerHeight;
-    // Trova o crea elemento label
-    let label = document.getElementById('label-' + p.id);
-    if (!label) {
-      label = document.createElement('div');
-      label.id = 'label-' + p.id;
-      label.className = 'label';
-      label.innerHTML = `<strong>${p.emoji} ${p.title}</strong><br>${p.price}`;
-      document.body.appendChild(label);
-    }
-    if (vector.z < 1) {
-      label.style.left = x + 'px';
-      label.style.top = y + 'px';
-      label.classList.add('show');
+    const el = labels[p.id];
+    if (vector.z < 1 && vector.z > -1) {
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      el.classList.add('show');
     } else {
-      label.classList.remove('show');
+      el.classList.remove('show');
     }
   });
 }
 
 /* ============== ANIMAZIONE ============== */
 let time = 0;
-let targetX = 0;
-let targetY = 0;
-
-window.addEventListener('mousemove', (e) => {
-  targetX = (e.clientX / window.innerWidth - 0.5) * 1.5;
-  targetY = (e.clientY / window.innerHeight - 0.5) * 1.5;
-});
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -644,25 +796,13 @@ function animate() {
   requestAnimationFrame(animate);
   time += 0.01;
 
-  core.rotation.y += 0.006;
-  core.rotation.x += 0.003;
-  ring.rotation.z += 0.0015;
-  particles.rotation.y += 0.0004;
-
-  productMeshes.forEach(({ mesh, angle, radius, speed, baseY }) => {
-    angle += speed;
-    mesh.position.x = Math.cos(angle) * radius;
-    mesh.position.z = Math.sin(angle) * radius;
-    mesh.position.y = baseY + Math.sin(time * 1.5 + angle) * 0.25;
-    mesh.rotation.y += 0.012;
-    mesh.rotation.x += 0.008;
-    mesh.lookAt(0, mesh.position.y, 0);
+  // Rotazione lenta dei prodotti sulla scrivania
+  productMeshes.forEach((mesh, i) => {
+    mesh.rotation.y += 0.008 + i * 0.002;
+    mesh.position.y = products[i].pos.y + Math.sin(time * 1.2 + i) * 0.06;
   });
 
-  camera.position.x += (targetX * 2 - camera.position.x) * 0.05;
-  camera.position.y += (-targetY * 1.5 - camera.position.y) * 0.05;
-  camera.lookAt(0, 0, 0);
-
+  controls.update();
   updateLabels();
   renderer.render(scene, camera);
 }
