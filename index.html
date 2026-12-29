@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Scrivania in Ordine 3D — Scopri i prodotti</title>
-<meta name="description" content="Scrivania in Ordine 3D: esplora i prodotti in una galassia olografica. Link affiliati Amazon — il prezzo per te non cambia.">
+<meta name="description" content="Scrivania in Ordine 3D: esplora i prodotti in una vetrina tridimensionale. Link affiliati Amazon — il prezzo per te non cambia.">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
-    background: #050508;
+    background: #0a0a0f;
     color: #e8e8f0;
-    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
     overflow: hidden;
     height: 100vh;
     width: 100vw;
@@ -25,11 +25,11 @@
     z-index: 1;
   }
 
-  /* Header trasparente */
+  /* Header */
   header {
     position: absolute;
     top: 0; left: 0; width: 100%;
-    padding: 1.5rem 2rem;
+    padding: 1.2rem 2rem;
     z-index: 10;
     display: flex;
     justify-content: space-between;
@@ -38,40 +38,40 @@
   }
 
   .logo {
-    font-size: 1.4rem;
-    font-weight: 800;
-    letter-spacing: 0.12em;
+    font-size: 1.3rem;
+    font-weight: 900;
+    letter-spacing: 0.15em;
     text-transform: uppercase;
     color: #00fff5;
-    text-shadow: 0 0 12px rgba(0,255,245,0.6);
+    text-shadow: 0 0 15px rgba(0,255,245,0.5);
     pointer-events: auto;
   }
-
   .logo span { color: #ffd400; }
 
   .subtitle {
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     color: #888;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.15em;
     text-transform: uppercase;
     opacity: 0.8;
+    pointer-events: auto;
   }
 
-  /* Tooltip prodotto nel mondo 3D */
+  /* Etichette prodotto sempre visibili nel mondo 3D */
   .label {
     position: absolute;
-    padding: 4px 10px;
-    background: rgba(10, 10, 14, 0.85);
-    border: 1px solid rgba(0, 255, 245, 0.4);
-    border-radius: 20px;
+    padding: 6px 14px;
+    background: rgba(12, 12, 18, 0.92);
+    border: 2px solid rgba(255, 212, 0, 0.5);
+    border-radius: 16px;
     color: #fff;
-    font-size: 0.72rem;
-    font-weight: 700;
+    font-size: 0.78rem;
+    font-weight: 800;
     pointer-events: none;
     white-space: nowrap;
-    transform: translate(-50%, -10px);
-    box-shadow: 0 0 15px rgba(0, 255, 245, 0.25);
-    backdrop-filter: blur(4px);
+    transform: translate(-50%, -120%);
+    box-shadow: 0 0 20px rgba(255, 212, 0, 0.3);
+    backdrop-filter: blur(6px);
     opacity: 0;
     transition: opacity 0.3s;
     z-index: 20;
@@ -82,22 +82,22 @@
   #product-card {
     position: absolute;
     top: 50%; left: 50%;
-    transform: translate(-50%, -50%) scale(0.85);
-    width: 92vw;
-    max-width: 480px;
-    background: rgba(12, 12, 18, 0.94);
-    border: 1px solid rgba(0, 255, 245, 0.35);
-    border-radius: 24px;
-    box-shadow: 0 0 60px rgba(0, 255, 245, 0.15), 0 30px 80px rgba(0,0,0,0.6);
-    backdrop-filter: blur(16px);
+    transform: translate(-50%, -50%) scale(0.8);
+    width: 90vw;
+    max-width: 520px;
+    max-height: 85vh;
+    background: rgba(14, 14, 22, 0.96);
+    border: 1px solid rgba(0, 255, 245, 0.3);
+    border-radius: 28px;
+    box-shadow: 0 0 80px rgba(0, 255, 245, 0.15), 0 40px 100px rgba(0,0,0,0.7);
+    backdrop-filter: blur(24px);
     z-index: 100;
     opacity: 0;
     visibility: hidden;
-    transition: all 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+    transition: all 0.4s cubic-bezier(0.25, 1, 0.35, 1);
     padding: 0;
-    overflow: hidden;
+    overflow-y: auto;
     pointer-events: none;
-    user-select: none;
   }
 
   #product-card.open {
@@ -109,145 +109,151 @@
 
   .card-header {
     position: relative;
-    height: 200px;
+    height: 220px;
     background: #000;
     overflow: hidden;
+    border-radius: 28px 28px 0 0;
   }
 
   .card-preview {
     width: 100%; height: 100%;
     object-fit: cover;
-    opacity: 0.9;
+    opacity: 0.92;
   }
 
   .card-close {
     position: absolute;
-    top: 14px; right: 16px;
-    width: 32px; height: 32px;
-    background: rgba(0,0,0,0.5);
-    border: 1px solid rgba(255,255,255,0.3);
+    top: 18px; right: 20px;
+    width: 40px; height: 40px;
+    background: rgba(0,0,0,0.6);
+    border: 1px solid rgba(255,255,255,0.4);
     border-radius: 50%;
     color: #fff;
-    font-size: 1.2rem;
+    font-size: 1.4rem;
     display: flex; align-items: center; justify-content: center;
     cursor: pointer;
     z-index: 5;
     transition: all 0.2s;
   }
-  .card-close:hover { background: rgba(0,255,245,0.2); border-color: #00fff5; }
+  .card-close:hover { background: rgba(0,255,245,0.25); border-color: #00fff5; }
 
-  .card-body { padding: 1.4rem 1.6rem; }
+  .card-body { padding: 1.8rem 2rem 2rem; }
 
   .card-tag {
     display: inline-block;
-    font-size: 0.65rem;
+    font-size: 0.7rem;
     font-weight: 900;
     text-transform: uppercase;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.18em;
     color: #ffd400;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.6rem;
   }
 
-  .card-title { font-size: 1.35rem; font-weight: 800; margin-bottom: 0.4rem; line-height: 1.25; }
+  .card-title { font-size: 1.5rem; font-weight: 900; margin-bottom: 0.4rem; line-height: 1.3; }
 
   .card-price {
-    font-size: 1.5rem;
+    font-size: 1.8rem;
     font-weight: 900;
     color: #00fff5;
-    margin-bottom: 0.3rem;
+    margin-bottom: 0.4rem;
   }
 
   .card-rating {
-    display: flex; align-items: center; gap: 6px;
-    font-size: 0.85rem; color: #ffd400;
-    margin-bottom: 0.9rem;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.9rem; color: #ffd400;
+    margin-bottom: 1.2rem;
   }
   .card-rating .stars { color: #ffd400; }
 
   .card-desc {
-    font-size: 0.92rem;
-    color: #b8bcc8;
-    line-height: 1.6;
-    margin-bottom: 1.3rem;
-    max-height: 120px;
+    font-size: 1rem;
+    color: #c4c8d4;
+    line-height: 1.7;
+    margin-bottom: 1.6rem;
+    max-height: 140px;
     overflow: hidden;
     text-overflow: ellipsis;
     display: -webkit-box;
-    -webkit-line-clamp: 5;
+    -webkit-line-clamp: 6;
     -webkit-box-orient: vertical;
   }
 
   .card-meta {
-    font-size: 0.72rem;
-    color: #6b7080;
-    margin-bottom: 1.1rem;
-    display: flex; gap: 14px;
+    display: flex; gap: 10px;
+    margin-bottom: 1.8rem;
     flex-wrap: wrap;
   }
-  .card-meta span { background: rgba(255,255,255,0.04); padding: 3px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); }
+  .card-meta span {
+    font-size: 0.78rem;
+    color: #fff;
+    background: rgba(255,255,255,0.06);
+    padding: 6px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
 
   .btn-amazon {
     width: 100%;
     background: linear-gradient(135deg, #ff9900 0%, #e88c00 100%);
     border: none;
-    border-radius: 14px;
+    border-radius: 16px;
     color: #fff;
-    font-size: 1rem;
+    font-size: 1.05rem;
     font-weight: 900;
-    padding: 1rem 0;
+    padding: 1.1rem 0;
     cursor: pointer;
-    box-shadow: 0 10px 30px rgba(255,153,0,0.35);
+    box-shadow: 0 12px 40px rgba(255,153,0,0.4);
     transition: all 0.25s;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.08em;
   }
   .btn-amazon:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 15px 40px rgba(255,153,0,0.55);
-    filter: brightness(1.05);
+    transform: translateY(-3px);
+    box-shadow: 0 18px 50px rgba(255,153,0,0.55);
+    filter: brightness(1.1);
   }
   .btn-amazon:active { transform: translateY(0); }
-
   .btn-amazon .tag {
     display: block;
-    font-size: 0.62rem;
+    font-size: 0.66rem;
     font-weight: 600;
     opacity: 0.85;
-    margin-top: 4px;
+    margin-top: 5px;
     text-transform: none;
   }
 
   /* Disclosure */
   .disclosure {
     position: absolute;
-    bottom: 1.2rem; left: 50%;
+    bottom: 1rem; left: 50%;
     transform: translateX(-50%);
-    font-size: 0.68rem;
+    font-size: 0.72rem;
     color: #6b7080;
     text-align: center;
-    max-width: 700px;
-    line-height: 1.5;
+    max-width: 800px;
+    line-height: 1.6;
     z-index: 10;
     pointer-events: none;
-    opacity: 0.85;
+    opacity: 0.9;
   }
   .disclosure strong { color: #ffd400; }
+  .disclosure code { color: #00fff5; background: rgba(0,255,245,0.1); padding: 2px 6px; border-radius: 4px; }
 
-  /* Istruzioni touch */
+  /* Istruzioni touch semplici */
   .hint {
     position: absolute;
-    top: 60%; left: 50%;
+    bottom: 3rem; left: 50%;
     transform: translateX(-50%);
-    font-size: 0.75rem;
-    color: rgba(255,255,255,0.5);
-    letter-spacing: 0.12em;
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.55);
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     z-index: 10;
     pointer-events: none;
     text-align: center;
     animation: pulse 3s infinite;
   }
-  @keyframes pulse { 0%,100%{opacity:0.5} 50%{opacity:0.9} }
+  @keyframes pulse { 0%,100%{opacity:0.55} 50%{opacity:0.95} }
 
   /* Caricamento */
   #loader {
@@ -256,10 +262,10 @@
     z-index: 1000;
     text-align: center;
   }
-  #loader .dot { display: inline-block; width: 10px; height: 10px; background: #00fff5; border-radius: 50%; margin: 2px; animation: bounce 1.4s infinite both; }
+  #loader .dot { display: inline-block; width: 12px; height: 12px; background: #00fff5; border-radius: 50%; margin: 3px; animation: bounce 1.4s infinite both; }
   #loader .dot:nth-child(2){animation-delay:0.2s} #loader .dot:nth-child(3){animation-delay:0.4s}
-  @keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.6);opacity:0.7}}
-  #loader p { margin-top: 12px; font-size: 0.8rem; color: #888; letter-spacing: 0.12em; text-transform: uppercase; }
+  @keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.7);opacity:0.7}}
+  #loader p { margin-top: 14px; font-size: 0.85rem; color: #888; letter-spacing: 0.15em; text-transform: uppercase; }
 </style>
 </head>
 <body>
@@ -268,15 +274,15 @@
 
 <div id="loader">
   <div class="dot"></div><div class="dot"></div><div class="dot"></div>
-  <p>CARICAMENTO GALASSIA...</p>
+  <p>CARICAMENTO VETRINA 3D...</p>
 </div>
 
 <header>
   <div class="logo">SCRIV<span>IN</span>ORDINE</div>
-  <div class="subtitle">Galassia prodotti · Link affiliati Amazon</div>
+  <div class="subtitle">Vetrina prodotti · Link affiliati Amazon</div>
 </header>
 
-<div class="hint">Trascina per ruotare · Tocca un prodotto per scoprirlo</div>
+<div class="hint">Tocca un prodotto per scoprirlo · Trascina per ruotare</div>
 
 <div class="disclosure">
   <strong>Informativa affiliato:</strong> alcuni link su questo sito sono link affiliati Amazon (tag <code>smartdesk01-21</code>). Se acquisti tramite un link affiliato, riceviamo una piccola commissione mentre <strong>il prezzo per te non cambia</strong>. Prezzi e disponibilità soggetti a variazioni.
@@ -311,204 +317,214 @@
 const products = [
   {
     id: 'portacavi',
-    title: 'Portacavi sotto scrivania senza forare',
+    title: 'Portacavi sotto scrivania',
+    subtitle: 'Senza forare, si fissa in un attimo',
     price: '15,99 €',
     asin: 'B0DPWNV1F9',
     rating: 4.6,
     reviews: '377 recensioni',
-    desc: 'Si fissa sotto il bordo in un attimo, non serve forare il legno. Mantiene i cavi sollevati e ordinati.',
-    meta: ['Adatto a bordi standard', 'Niente foratura', 'Risparmio spazio'],
+    desc: 'Si fissa sotto il bordo della scrivania senza forare il legno. Mantiene cavi e alimentatori sollevati e ordinati. Salva spazio e protegge i cavi.',
+    meta: ['Niente foratura', 'Adatto a bordi standard', 'Salva spazio'],
     color: 0x00fff5,
-    shape: 'tube'
+    shape: 'cable-tray',
+    emoji: '🔌'
   },
   {
     id: 'kit-cavi',
     title: 'SOULWIT Kit gestione cavi',
+    subtitle: 'Guaine, clip e fascette',
     price: '19,95 €',
     asin: 'B0928VJDZ3',
     rating: 4.6,
     reviews: '8.201 recensioni',
-    desc: 'Guaine, clip e fascette per risolvere più punti di cavi in una volta. Uniformità dei fissaggi.',
+    desc: 'Kit completo con guaine, clip adesive e fascette per gestire tutti i cavi di monitor, laptop e caricabatterie in un unico sistema ordinato.',
     meta: ['Kit completo', '8.201 recensioni', 'Multiuso'],
     color: 0xffd400,
-    shape: 'box'
+    shape: 'cable-kit',
+    emoji: '🧩'
   },
   {
     id: 'organizer',
-    title: 'Marbrasse Organizer girevole 360°',
+    title: 'Marbrasse Organizer 360°',
+    subtitle: 'Base girevole da tavolo',
     price: '19,69 €',
     asin: 'B0DBV6B4NR',
     rating: 4.6,
     reviews: '976 recensioni',
-    desc: 'Base girevole per penne, note e telefono. Tutto a portata di mano senza spostare nulla.',
+    desc: 'Organizer da appoggio con rotazione a 360°. Ideale per penne, note, telefono e piccoli oggetti da tenere sempre a portata di mano.',
     meta: ['Rotazione 360°', 'Salvaspazio', 'Design moderno'],
-    color: 0xff4500,
-    shape: 'torus'
+    color: 0xff6b35,
+    shape: 'organizer',
+    emoji: '🗄️'
   },
   {
     id: 'lampada',
     title: 'Lampada da Scrivania LED 24W',
+    subtitle: 'Luce per lavorare e studiare',
     price: '45 €',
     asin: 'B0FB99V6G5',
     rating: 4.3,
     reviews: '1.200 recensioni',
-    desc: 'Luce scrivania con telecomando, 1500LM, 80CM. Riduce l\'affaticamento visore durante lavoro e studio.',
+    desc: 'Lampada LED con telecomando, 1500 Lumen, lunghezza 80 cm. Riduce l\'affaticamento visivo durante lavoro, studio o lettura serale.',
     meta: ['24W LED', 'Telecomando', '1500 Lumen'],
     color: 0x00ff88,
-    shape: 'cone'
+    shape: 'lamp',
+    emoji: '💡'
   }
 ];
 
 /* ============== SCENE THREE.JS ============== */
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x050508, 0.035);
+scene.background = new THREE.Color(0x0a0a0f);
+scene.fog = new THREE.FogExp2(0x0a0a0f, 0.04);
 
-const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
-camera.position.set(0, 3, 8);
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(0, 2, 7);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.setClearColor(0x050508, 1);
+renderer.setClearColor(0x0a0a0f, 1);
 container.appendChild(renderer.domElement);
 
 /* Luci */
-const ambient = new THREE.AmbientLight(0x404060, 0.5);
+const ambient = new THREE.AmbientLight(0xffffff, 0.5);
 scene.add(ambient);
 
-const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-dirLight.position.set(5, 10, 7);
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+dirLight.position.set(5, 10, 5);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.width = 1024;
 dirLight.shadow.mapSize.height = 1024;
 scene.add(dirLight);
 
-const pointLight = new THREE.PointLight(0x00fff5, 1.5, 20);
-pointLight.position.set(-4, 2, 4);
-scene.add(pointLight);
+const fillLight = new THREE.PointLight(0x00fff5, 1.0, 20);
+fillLight.position.set(-5, 2, 3);
+scene.add(fillLight);
 
-const pointLight2 = new THREE.PointLight(0xffd400, 1.2, 20);
-pointLight2.position.set(4, 1, -5);
-scene.add(pointLight2);
+const fillLight2 = new THREE.PointLight(0xffd400, 0.8, 20);
+fillLight2.position.set(5, 1, -4);
+scene.add(fillLight2);
 
 /* Griglia neon al pavimento */
-const gridHelper = new THREE.GridHelper(40, 40, 0x00fff5, 0x111122);
-gridHelper.material.opacity = 0.25;
+const gridHelper = new THREE.GridHelper(50, 50, 0x00fff5, 0x1a1a22);
+gridHelper.material.opacity = 0.3;
 gridHelper.material.transparent = true;
-gridHelper.position.y = -2.1;
+gridHelper.position.y = -2.5;
 scene.add(gridHelper);
 
-/* Stella centrale (scrivania) */
-const coreGeo = new THREE.IcosahedronGeometry(1.6, 2);
+/* Stella centrale decorativa */
+const coreGeo = new THREE.IcosahedronGeometry(1.4, 1);
 const coreMat = new THREE.MeshStandardMaterial({
-  color: 0x0a0a0b,
+  color: 0x0a0a0f,
   emissive: 0x00fff5,
-  emissiveIntensity: 0.6,
-  roughness: 0.2,
-  metalness: 0.8
+  emissiveIntensity: 0.8,
+  roughness: 0.1,
+  metalness: 0.9
 });
 const core = new THREE.Mesh(coreGeo, coreMat);
 core.castShadow = true;
 scene.add(core);
 
-/* Anello attorno al nucleo */
-const ringGeo = new THREE.RingGeometry(1.7, 2.6, 64);
+/* Anello centrale */
+const ringGeo = new THREE.RingGeometry(1.6, 2.4, 80);
 const ringMat = new THREE.MeshBasicMaterial({
   color: 0x00fff5,
   transparent: true,
-  opacity: 0.15,
+  opacity: 0.12,
   side: THREE.DoubleSide
 });
 const ring = new THREE.Mesh(ringGeo, ringMat);
 ring.rotation.x = Math.PI / 2;
 scene.add(ring);
 
-/* ============== PARTICELLE SFONDO ============== */
-const particleCount = 3000;
+/* Particelle sfondo */
+const particleCount = 2500;
 const pos = new Float32Array(particleCount * 3);
 for (let i = 0; i < particleCount * 3; i++) {
-  pos[i] = (Math.random() - 0.5) * 60;
+  pos[i] = (Math.random() - 0.5) * 70;
 }
 const particlesGeo = new THREE.BufferGeometry();
 particlesGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
 const particlesMat = new THREE.PointsMaterial({
   color: 0xffffff,
-  size: 0.08,
+  size: 0.07,
   transparent: true,
-  opacity: 0.6,
+  opacity: 0.5,
   sizeAttenuation: true
 });
 const particles = new THREE.Points(particlesGeo, particlesMat);
 scene.add(particles);
 
-/* ============== OGGETTI PRODOTTO ============== */
+/* ============== MODelli 3D PRODOTTI ============== */
 const productMeshes = [];
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
 
 function createProductMesh(p) {
-  let geo, mat;
-  const emissive = new THREE.Color(p.color);
-  const baseMat = new THREE.MeshStandardMaterial({
+  let geo;
+  const mat = new THREE.MeshStandardMaterial({
     color: 0x111111,
     emissive: p.color,
-    emissiveIntensity: 1.2,
-    roughness: 0.3,
-    metalness: 0.7
+    emissiveIntensity: 1.0,
+    roughness: 0.25,
+    metalness: 0.8
   });
 
   switch (p.shape) {
-    case 'tube':
-      geo = new THREE.CylinderGeometry(0.5, 0.5, 2.2, 16);
+    case 'cable-tray': // portacavi: tubo lungo e sottile
+      geo = new THREE.CylinderGeometry(0.25, 0.25, 2.6, 16);
+      geo.rotateX(Math.PI / 2);
       break;
-    case 'box':
-      geo = new THREE.BoxGeometry(1.4, 1.4, 1.4);
+    case 'cable-kit': // kit cavi: scatola compatta
+      geo = new THREE.BoxGeometry(1.2, 0.8, 1.2);
       break;
-    case 'torus':
-      geo = new THREE.TorusGeometry(0.9, 0.35, 16, 32);
+    case 'organizer': // organizer: torus (anello)
+      geo = new THREE.TorusGeometry(0.9, 0.3, 16, 32);
       break;
-    case 'cone':
-      geo = new THREE.ConeGeometry(0.8, 2.0, 16);
+    case 'lamp': // lampada: cono alto
+      geo = new THREE.ConeGeometry(0.7, 2.4, 16);
       break;
   }
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, baseMat);
+  const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.userData = { product: p, isProduct: true };
 
-  // Posizione su orbita
+  // Posizione su orbita attorno al centro
   const angle = Math.random() * Math.PI * 2;
-  const radius = 4.5 + Math.random() * 2;
-  const height = (Math.random() - 0.5) * 3;
-  mesh.position.set(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
-  mesh.lookAt(0, 0, 0);
+  const radius = 5.5 + Math.random() * 1.5;
+  const y = (Math.random() - 0.5) * 1.5;
+  mesh.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+  mesh.lookAt(0, y, 0);
 
-  // Etichetta sprite
+  // Etichetta sprite sopra ogni prodotto
   const canvas = document.createElement('canvas');
-  canvas.width = 256; canvas.height = 64;
+  canvas.width = 512; canvas.height = 128;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#0a0a0b';
-  ctx.fillRect(0, 0, 256, 64);
+  ctx.fillStyle = '#0a0a0f';
+  ctx.fillRect(0, 0, 512, 128);
   ctx.strokeStyle = p.color.toString(16).padStart(6, '0');
-  ctx.lineWidth = 3;
-  ctx.strokeRect(2, 2, 252, 60);
+  ctx.lineWidth = 5;
+  ctx.strokeRect(4, 4, 504, 120);
   ctx.fillStyle = '#fff';
-  ctx.font = 'bold 24px sans-serif';
+  ctx.font = 'bold 42px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(p.title.length > 22 ? p.title.slice(0, 22) + '…' : p.title, 128, 40);
+  ctx.fillText(p.title, 256, 62);
+  ctx.fillStyle = p.color.toString(16).padStart(6, '0');
+  ctx.font = 'bold 30px sans-serif';
+  ctx.fillText(p.price, 256, 102);
   const tex = new THREE.CanvasTexture(canvas);
   const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
   const sprite = new THREE.Sprite(spriteMat);
-  sprite.scale.set(2.2, 0.6, 1);
-  sprite.position.set(0, 1.6, 0);
+  sprite.scale.set(4.5, 1.1, 1);
+  sprite.position.set(0, 1.8, 0);
   mesh.add(sprite);
 
   scene.add(mesh);
-  productMeshes.push({ mesh, p, angle, radius, speed: 0.0015 + Math.random() * 0.002, height });
+  productMeshes.push({ mesh, p, angle, radius, speed: 0.001 + Math.random() * 0.0015, baseY: y });
   return mesh;
 }
 
@@ -528,13 +544,16 @@ const cardMeta = document.getElementById('card-meta');
 const cardBtn = document.getElementById('card-btn');
 
 function openCard(p) {
-  cardImg.src = `https://m.media-amazon.com/images/I/51xxxxx._AC_SX466_.jpg`; // placeholder generico
-  // Prova a caricare immagine reale da Amazon
+  cardImg.src = `https://m.media-amazon.com/images/I/51${p.id.slice(0,4)}xx._AC_SX466_.jpg`;
   cardImg.onerror = () => {
     cardImg.style.display = 'none';
-    cardImg.parentElement.style.background = `linear-gradient(135deg, rgba(${ (p.color>>16 & 255) },${ (p.color>>8 & 255) },${ (p.color & 255) },0.15), rgba(10,10,14,0.9))`;
+    cardImg.parentElement.style.background = `linear-gradient(135deg, rgba(${ (p.color>>16 & 255) },${ (p.color>>8 & 255) },${ (p.color & 255) },0.12), #0a0a0f)`;
+    cardImg.parentElement.style.display = 'flex';
+    cardImg.parentElement.style.alignItems = 'center';
+    cardImg.parentElement.style.justifyContent = 'center';
+    cardImg.parentElement.innerHTML = `<div style="font-size:80px;color:#fff">${p.emoji}</div>`;
   };
-  cardTag.textContent = p.id;
+  cardTag.textContent = p.subtitle;
   cardTitle.textContent = p.title;
   cardPrice.textContent = p.price;
   const fullStars = Math.round(p.rating);
@@ -543,7 +562,6 @@ function openCard(p) {
   cardDesc.textContent = p.desc;
   cardMeta.innerHTML = p.meta.map(m => `<span>${m}</span>`).join('');
   cardBtn.href = `https://www.amazon.it/dp/${p.asin}?tag=smartdesk01-21`;
-  cardBtn.onclick = (e) => { /* lascia aprire il link */ };
   card.classList.add('open');
 }
 
@@ -561,13 +579,11 @@ window.addEventListener('mousedown', (e) => {
   raycaster.setFromCamera(mouse, camera);
   const intersects = raycaster.intersectObjects(productMeshes.map(m => m.mesh));
   if (intersects.length > 0) {
-    const hit = intersects[0].object;
-    const data = productMeshes.find(pm => pm.mesh === hit);
+    const data = productMeshes.find(pm => pm.mesh === intersects[0].object);
     if (data) openCard(data.p);
   }
 }, false);
 
-/* Touch per mobile */
 window.addEventListener('touchstart', (e) => {
   if (e.target.closest('#product-card')) return;
   const touch = e.touches[0];
@@ -576,11 +592,37 @@ window.addEventListener('touchstart', (e) => {
   raycaster.setFromCamera(mouse, camera);
   const intersects = raycaster.intersectObjects(productMeshes.map(m => m.mesh));
   if (intersects.length > 0) {
-    const hit = intersects[0].object;
-    const data = productMeshes.find(pm => pm.mesh === hit);
+    const data = productMeshes.find(pm => pm.mesh === intersects[0].object);
     if (data) openCard(data.p);
   }
 }, { passive: false });
+
+/* Etichette 2D sempre visibili sopra i prodotti (per mobile/desktop) */
+function updateLabels() {
+  productMeshes.forEach(({ mesh, p }) => {
+    const vector = new THREE.Vector3();
+    vector.setFromMatrixPosition(mesh.matrixWorld);
+    vector.project(camera);
+    const x = (vector.x * 0.5 + 0.5) * window.innerWidth;
+    const y = (-(vector.y * 0.5) + 0.5) * window.innerHeight;
+    // Trova o crea elemento label
+    let label = document.getElementById('label-' + p.id);
+    if (!label) {
+      label = document.createElement('div');
+      label.id = 'label-' + p.id;
+      label.className = 'label';
+      label.innerHTML = `<strong>${p.emoji} ${p.title}</strong><br>${p.price}`;
+      document.body.appendChild(label);
+    }
+    if (vector.z < 1) {
+      label.style.left = x + 'px';
+      label.style.top = y + 'px';
+      label.classList.add('show');
+    } else {
+      label.classList.remove('show');
+    }
+  });
+}
 
 /* ============== ANIMAZIONE ============== */
 let time = 0;
@@ -588,8 +630,8 @@ let targetX = 0;
 let targetY = 0;
 
 window.addEventListener('mousemove', (e) => {
-  targetX = (e.clientX / window.innerWidth - 0.5) * 2;
-  targetY = (e.clientY / window.innerHeight - 0.5) * 2;
+  targetX = (e.clientX / window.innerWidth - 0.5) * 1.5;
+  targetY = (e.clientY / window.innerHeight - 0.5) * 1.5;
 });
 
 window.addEventListener('resize', () => {
@@ -602,36 +644,31 @@ function animate() {
   requestAnimationFrame(animate);
   time += 0.01;
 
-  // Rotazione lenta galassia
-  core.rotation.y += 0.008;
-  core.rotation.x += 0.004;
-  ring.rotation.z += 0.002;
+  core.rotation.y += 0.006;
+  core.rotation.x += 0.003;
+  ring.rotation.z += 0.0015;
+  particles.rotation.y += 0.0004;
 
-  // Particelle che ruotano lentamente
-  particles.rotation.y += 0.0005;
-
-  // Prodotti in orbita
-  productMeshes.forEach(({ mesh, angle, radius, height, speed }) => {
+  productMeshes.forEach(({ mesh, angle, radius, speed, baseY }) => {
     angle += speed;
     mesh.position.x = Math.cos(angle) * radius;
     mesh.position.z = Math.sin(angle) * radius;
-    mesh.position.y = height + Math.sin(time + angle) * 0.3;
-    mesh.rotation.y += 0.015;
-    mesh.rotation.x += 0.01;
+    mesh.position.y = baseY + Math.sin(time * 1.5 + angle) * 0.25;
+    mesh.rotation.y += 0.012;
+    mesh.rotation.x += 0.008;
     mesh.lookAt(0, mesh.position.y, 0);
   });
 
-  // Camera segue mouse dolcemente
-  camera.position.x += (targetX * 3 - camera.position.x) * 0.05;
-  camera.position.y += (-targetY * 2 - camera.position.y) * 0.05;
+  camera.position.x += (targetX * 2 - camera.position.x) * 0.05;
+  camera.position.y += (-targetY * 1.5 - camera.position.y) * 0.05;
   camera.lookAt(0, 0, 0);
 
+  updateLabels();
   renderer.render(scene, camera);
 }
 
 animate();
 
-/* Rimuovi loader */
 window.addEventListener('load', () => {
   const loader = document.getElementById('loader');
   loader.style.opacity = '0';
