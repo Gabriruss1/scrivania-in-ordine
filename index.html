@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Scrivania in Ordine 3D — Vetrina prodotti</title>
-<meta name="description" content="Scrivania in Ordine 3D: esplora i prodotti in una vetrina tridimensionale interattiva. Link affiliati Amazon — il prezzo per te non cambia.">
+<title>Scrivania in Ordine 3D — La stanza dei prodotti</title>
+<meta name="description" content="Scrivania in Ordine 3D: esplora la stanza tridimensionale interattiva e scopri i prodotti per organizzare la scrivania. Link affiliati Amazon — il prezzo per te non cambia.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%97%82%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <script>
   /* Rete di sicurezza: se il modulo 3D non parte (CDN bloccata, rete lenta),
@@ -85,12 +85,13 @@
 
   .subtitle {
     font-size: 0.68rem;
-    color: var(--muted);
+    color: #aeb4c8;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    opacity: 0.85;
+    opacity: 0.95;
     pointer-events: auto;
     text-align: right;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95), 0 0 14px rgba(7, 11, 20, 0.85);
   }
 
   /* Etichette prodotto sempre visibili */
@@ -407,10 +408,10 @@
 
 <header>
   <div class="logo">SCRIV<span>IN</span>ORDINE</div>
-  <div class="subtitle">Vetrina prodotti 3D · Link affiliati Amazon</div>
+  <div class="subtitle">Stanza 3D · Link affiliati Amazon</div>
 </header>
 
-<div class="hint">Trascina per ruotare · Clicca o tocca un prodotto</div>
+<div class="hint">Trascina per esplorare la stanza · Clicca o tocca un prodotto</div>
 
 <div class="disclosure">
   <strong>Informativa affiliato:</strong> alcuni link su questo sito sono link affiliati Amazon (tag <code>smartdesk01-21</code>). Se acquisti tramite un link affiliato, riceviamo una piccola commissione mentre <strong>il prezzo per te non cambia</strong>. Prezzi e disponibilità soggetti a variazioni: verifica sempre il prezzo finale su Amazon prima dell'acquisto.
@@ -551,8 +552,8 @@ function init() {
   const container = document.getElementById('canvas-container');
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b0b10);
-  scene.fog = new THREE.FogExp2(0x0b0b10, 0.032);
+  scene.background = new THREE.Color(0x070b14);
+  scene.fog = new THREE.FogExp2(0x0a0f1c, 0.013);
 
   const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
   // La posizione finale viene calcolata da fitCameraToProducts() dopo aver costruito la scena.
@@ -565,8 +566,8 @@ function init() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
-  renderer.setClearColor(0x0b0b10, 1);
+  renderer.toneMappingExposure = 1.1;
+  renderer.setClearColor(0x070b14, 1);
   container.appendChild(renderer.domElement);
 
   // Ambiente di riflessione procedurale (niente HDR esterno da scaricare)
@@ -575,55 +576,150 @@ function init() {
   pmrem.dispose();
 
   /* ============== LUCI ============== */
-  scene.add(new THREE.AmbientLight(0xffffff, 0.28));
+  scene.add(new THREE.AmbientLight(0xfff0dc, 0.2));
 
-  const hemi = new THREE.HemisphereLight(0x9fd8ff, 0x1a1208, 0.35);
+  const hemi = new THREE.HemisphereLight(0x8fb4ff, 0x2a1b10, 0.5);
   scene.add(hemi);
 
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
-  dirLight.position.set(5, 9, 4.5);
+  // Luce calda principale della stanza (fronte-alto)
+  const dirLight = new THREE.DirectionalLight(0xfff1de, 1.12);
+  dirLight.position.set(-2.6, 8.5, 6.6);
   dirLight.castShadow = true;
   dirLight.shadow.mapSize.width = isMobile ? 1024 : 2048;
   dirLight.shadow.mapSize.height = isMobile ? 1024 : 2048;
   dirLight.shadow.camera.near = 1;
-  dirLight.shadow.camera.far = 22;
-  dirLight.shadow.camera.left = -5.5;
-  dirLight.shadow.camera.right = 5.5;
-  dirLight.shadow.camera.top = 5.5;
-  dirLight.shadow.camera.bottom = -5.5;
+  dirLight.shadow.camera.far = 30;
+  dirLight.shadow.camera.left = -8;
+  dirLight.shadow.camera.right = 8;
+  dirLight.shadow.camera.top = 8;
+  dirLight.shadow.camera.bottom = -8;
   dirLight.shadow.bias = -0.0004;
-  dirLight.target.position.set(0, 0.6, 0);
+  dirLight.target.position.set(0, 1.0, 0.2);
   scene.add(dirLight);
   scene.add(dirLight.target);
 
-  const fillCyan = new THREE.PointLight(0x00fff5, 0.8, 18);
-  fillCyan.position.set(-4, 2.4, 3);
-  scene.add(fillCyan);
+  // Luce lunare fredda che entra dalla finestra
+  const moonLight = new THREE.DirectionalLight(0x8fb7ff, 0.55);
+  moonLight.position.set(-7, 5.5, 0.2);
+  moonLight.target.position.set(0.5, 1.2, 1.4);
+  scene.add(moonLight);
+  scene.add(moonLight.target);
 
-  const fillGold = new THREE.PointLight(0xffd400, 0.55, 18);
-  fillGold.position.set(4, 1.6, -3.5);
-  scene.add(fillGold);
+  // Bagliore caldo delle lucine sulla parete di fondo
+  const fairyPoint = new THREE.PointLight(0xffb673, 5.5, 10, 2);
+  fairyPoint.position.set(0, 4.0, -1.4);
+  scene.add(fairyPoint);
+
+  /* ============== TEXTURE PROCEDURALI ============== */
+  // Tutte le texture sono generate su canvas: nessun file esterno da scaricare.
+  function canvasTexture(w, h, draw, repeatX = 1, repeatY = 1) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    draw(ctx, w, h);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    if (repeatX !== 1 || repeatY !== 1) {
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+    }
+    return tex;
+  }
+
+  // Parquet a doghe (texture ripetibile)
+  const woodFloorTex = canvasTexture(512, 512, (ctx, w, h) => {
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const tones = ['#6a4a36', '#5d4130', '#72513b', '#634634', '#58402f', '#6e4e38'];
+    const rows = 6, rh = h / rows;
+    for (let r = 0; r < rows; r++) {
+      ctx.fillStyle = tones[r % tones.length];
+      ctx.fillRect(0, r * rh, w, rh);
+      // venature
+      for (let i = 0; i < 26; i++) {
+        const y = r * rh + 4 + rnd() * (rh - 8);
+        const x0 = rnd() * w, len = 40 + rnd() * 130;
+        ctx.strokeStyle = `rgba(34, 20, 12, ${0.10 + rnd() * 0.14})`;
+        ctx.lineWidth = 1 + rnd() * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x0, y);
+        ctx.bezierCurveTo(x0 + len * 0.3, y + (rnd() - 0.5) * 5, x0 + len * 0.6, y + (rnd() - 0.5) * 5, x0 + len, y + (rnd() - 0.5) * 3);
+        ctx.stroke();
+      }
+      // giunto orizzontale
+      ctx.fillStyle = 'rgba(18, 10, 6, 0.55)';
+      ctx.fillRect(0, r * rh, w, 2);
+      // testate sfalsate
+      const j1 = (r % 2 ? 0.28 : 0.62) * w + (rnd() - 0.5) * 40;
+      const j2 = j1 + w * 0.47;
+      ctx.fillStyle = 'rgba(18, 10, 6, 0.45)';
+      ctx.fillRect(j1, r * rh, 2, rh);
+      ctx.fillRect(j2 % w, r * rh, 2, rh);
+    }
+  }, 4.5, 9.5);
+
+  // Tappeto con bordura e motivo geometrico
+  const rugTex = canvasTexture(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#0e3540';
+    ctx.fillRect(0, 0, w, h);
+    // trama morbida
+    for (let i = 0; i < 1400; i++) {
+      ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.025})`;
+      ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+    }
+    // bordo oro
+    ctx.strokeStyle = '#d7b05c';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(18, 18, w - 36, h - 36);
+    ctx.lineWidth = 3;
+    ctx.strokeRect(36, 36, w - 72, h - 72);
+    // motivo a rombi
+    ctx.strokeStyle = 'rgba(215, 176, 92, 0.5)';
+    ctx.lineWidth = 3;
+    const step = 64;
+    for (let x = 68; x < w - 40; x += step) {
+      for (let y = 68; y < h - 40; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, y - 22); ctx.lineTo(x + 22, y); ctx.lineTo(x, y + 22); ctx.lineTo(x - 22, y);
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+    // medaglione centrale
+    ctx.fillStyle = 'rgba(11, 43, 52, 0.85)';
+    ctx.beginPath(); ctx.arc(w / 2, h / 2, 78, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#d7b05c'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(w / 2, h / 2, 78, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(w / 2, h / 2, 52, 0, Math.PI * 2); ctx.stroke();
+  });
 
   /* ============== PAVIMENTO ============== */
   const FLOOR_Y = -0.2; // coincide con la base dei piedini della scrivania
 
-  const floorMat = new THREE.MeshStandardMaterial({
-    color: 0x07070c,
-    roughness: 0.18,
-    metalness: 0.85,
-    envMapIntensity: 0.5
-  });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), floorMat);
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(14.4, 12),
+    new THREE.MeshStandardMaterial({
+      map: woodFloorTex,
+      roughness: 0.62,
+      metalness: 0.04,
+      envMapIntensity: 0.35
+    })
+  );
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = FLOOR_Y;
+  floor.position.set(0, FLOOR_Y, 2.0);
   floor.receiveShadow = true;
   scene.add(floor);
 
-  const grid = new THREE.GridHelper(60, 60, 0x1c2230, 0x12151f);
-  grid.material.opacity = 0.4;
-  grid.material.transparent = true;
-  grid.position.y = FLOOR_Y + 0.002;
-  scene.add(grid);
+  // Tappeto sotto la scrivania
+  const rug = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.2, 4.2),
+    new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.15 })
+  );
+  rug.rotation.x = -Math.PI / 2;
+  rug.position.set(0, FLOOR_Y + 0.006, 0.55);
+  rug.receiveShadow = true;
+  scene.add(rug);
 
   /* ============== SCRIVANIA ============== */
   const desk = new THREE.Group();
@@ -697,17 +793,526 @@ function init() {
   backBrace.castShadow = true;
   desk.add(backBrace);
 
+  /* ============== STANZA: STRUTTURA ============== */
+  const ROOM = { halfW: 5.6, backZ: -2.6, frontZ: 6.6 };
+  const room = new THREE.Group();
+  scene.add(room);
+
+  function addBox(parent, w, h, d, mat, x, y, z, opts = {}) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    m.castShadow = opts.cast !== false;
+    m.receiveShadow = opts.receive !== false;
+    if (opts.rotY) m.rotation.y = opts.rotY;
+    if (opts.rotX) m.rotation.x = opts.rotX;
+    if (opts.rotZ) m.rotation.z = opts.rotZ;
+    parent.add(m);
+    return m;
+  }
+  function addCyl(parent, rt, rb, h, seg, mat, x, y, z, opts = {}) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+    m.position.set(x, y, z);
+    m.castShadow = opts.cast !== false;
+    m.receiveShadow = opts.receive !== false;
+    if (opts.rotX) m.rotation.x = opts.rotX;
+    if (opts.rotZ) m.rotation.z = opts.rotZ;
+    parent.add(m);
+    return m;
+  }
+
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x1a2437, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.2 });
+  const wallSideMat = new THREE.MeshStandardMaterial({ color: 0x141c2d, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.2 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x44557a, roughness: 0.65, metalness: 0.12, envMapIntensity: 0.4 });
+  const darkMetal = new THREE.MeshStandardMaterial({ color: 0x191b23, roughness: 0.35, metalness: 0.85, envMapIntensity: 0.7 });
+
+  const WALL_TOP = FLOOR_Y + 5.4;
+  // Parete di fondo + pareti laterali (fronte aperto verso la camera)
+  addBox(room, 11.52, 5.4, 0.16, wallMat, 0, FLOOR_Y + 2.7, ROOM.backZ - 0.08, { cast: false });
+  addBox(room, 0.16, 5.4, 9.4, wallSideMat, -(ROOM.halfW + 0.08), FLOOR_Y + 2.7, 2.05, { cast: false });
+  addBox(room, 0.16, 5.4, 9.4, wallSideMat, -(ROOM.halfW + 0.08) * -1, FLOOR_Y + 2.7, 2.05, { cast: false });
+
+  // Battiscopa
+  addBox(room, 11.2, 0.16, 0.05, trimMat, 0, FLOOR_Y + 0.08, ROOM.backZ + 0.025, { cast: false });
+  addBox(room, 0.05, 0.16, 9.2, trimMat, -ROOM.halfW + 0.025, FLOOR_Y + 0.08, 2.05, { cast: false });
+  addBox(room, 0.05, 0.16, 9.2, trimMat, ROOM.halfW - 0.025, FLOOR_Y + 0.08, 2.05, { cast: false });
+
+  // Boiserie sulla parete di fondo: pannello + fascia + listelli verticali
+  const wainscot = new THREE.Mesh(
+    new THREE.PlaneGeometry(11.2, 1.24),
+    new THREE.MeshStandardMaterial({ color: 0x172235, roughness: 0.9, metalness: 0.02, envMapIntensity: 0.15 })
+  );
+  wainscot.position.set(0, FLOOR_Y + 0.16 + 0.62, ROOM.backZ + 0.005);
+  wainscot.receiveShadow = true;
+  room.add(wainscot);
+  addBox(room, 11.2, 0.06, 0.04, trimMat, 0, 1.08, ROOM.backZ + 0.022, { cast: false });
+  for (let x = -4.8; x <= 4.81; x += 0.96) {
+    addBox(room, 0.035, 1.16, 0.018, trimMat, x, 0.44, ROOM.backZ + 0.016, { cast: false });
+  }
+
+  /* ---------- FINESTRA NOTTURNA ---------- */
+  const nightTex = canvasTexture(512, 640, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#070d26');
+    g.addColorStop(0.55, '#16204a');
+    g.addColorStop(0.82, '#3a2c63');
+    g.addColorStop(1, '#5a3f6e');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    // stelle
+    let seed = 21;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 130; i++) {
+      const x = rnd() * w, y = rnd() * h * 0.78, r = rnd() * 1.8 + 0.4;
+      ctx.fillStyle = `rgba(255,255,255,${0.35 + rnd() * 0.6})`;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    // luna con alone
+    const mx = w * 0.7, my = h * 0.25;
+    const glow = ctx.createRadialGradient(mx, my, 10, mx, my, 120);
+    glow.addColorStop(0, 'rgba(255,244,214,0.55)');
+    glow.addColorStop(0.4, 'rgba(200,210,255,0.16)');
+    glow.addColorStop(1, 'rgba(200,210,255,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(mx, my, 120, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff3d4';
+    ctx.beginPath(); ctx.arc(mx, my, 42, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(230,214,178,0.5)';
+    ctx.beginPath(); ctx.arc(mx - 12, my - 8, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(mx + 14, my + 10, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(mx + 2, my + 26, 5, 0, Math.PI * 2); ctx.fill();
+    // profilo di tetti lontani
+    ctx.fillStyle = '#080c1c';
+    let bx = 0;
+    while (bx < w) {
+      const bw = 30 + rnd() * 55, bh = 40 + rnd() * 95;
+      ctx.fillRect(bx, h - bh, bw, bh);
+      // finestrelle accese
+      for (let k = 0; k < 4; k++) {
+        if (rnd() > 0.45) {
+          ctx.fillStyle = 'rgba(255,205,120,0.85)';
+          ctx.fillRect(bx + 6 + rnd() * (bw - 16), h - bh + 8 + rnd() * (bh - 22), 5, 7);
+          ctx.fillStyle = '#080c1c';
+        }
+      }
+      bx += bw - 2;
+    }
+  });
+
+  const WIN = { x: -3.55, y: 2.85, w: 1.9, h: 1.8 };
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x4d5f80, roughness: 0.55, metalness: 0.15, envMapIntensity: 0.5 });
+  const winGroup = new THREE.Group();
+  room.add(winGroup);
+
+  const nightPane = new THREE.Mesh(
+    new THREE.PlaneGeometry(WIN.w, WIN.h),
+    new THREE.MeshBasicMaterial({ map: nightTex })
+  );
+  nightPane.position.set(WIN.x, WIN.y, ROOM.backZ + 0.012);
+  winGroup.add(nightPane);
+
+  // telaio
+  const fz = ROOM.backZ + 0.07;
+  addBox(winGroup, WIN.w + 0.24, 0.11, 0.15, frameMat, WIN.x, WIN.y + WIN.h / 2 + 0.055, fz);
+  addBox(winGroup, WIN.w + 0.24, 0.11, 0.15, frameMat, WIN.x, WIN.y - WIN.h / 2 - 0.055, fz);
+  addBox(winGroup, 0.11, WIN.h, 0.15, frameMat, WIN.x - WIN.w / 2 - 0.055, WIN.y, fz);
+  addBox(winGroup, 0.11, WIN.h, 0.15, frameMat, WIN.x + WIN.w / 2 + 0.055, WIN.y, fz);
+  // traversine
+  addBox(winGroup, 0.05, WIN.h, 0.06, frameMat, WIN.x, WIN.y, ROOM.backZ + 0.075, { cast: false });
+  addBox(winGroup, WIN.w, 0.05, 0.06, frameMat, WIN.x, WIN.y, ROOM.backZ + 0.075, { cast: false });
+  // davanzale
+  const sillMat = new THREE.MeshStandardMaterial({ color: 0x6b4f3b, roughness: 0.5, metalness: 0.05, envMapIntensity: 0.35 });
+  addBox(winGroup, WIN.w + 0.5, 0.07, 0.28, sillMat, WIN.x, WIN.y - WIN.h / 2 - 0.145, ROOM.backZ + 0.14);
+
+  // bastone e tende
+  const curtainMat = new THREE.MeshStandardMaterial({ color: 0x21405e, roughness: 0.96, metalness: 0.0, envMapIntensity: 0.15 });
+  const rodY = WIN.y + WIN.h / 2 + 0.28;
+  addCyl(winGroup, 0.026, 0.026, 2.85, 12, darkMetal, WIN.x, rodY, ROOM.backZ + 0.2, { rotZ: Math.PI / 2 });
+  [-1, 1].forEach(s => {
+    const fin = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), darkMetal);
+    fin.position.set(WIN.x + s * 1.45, rodY, ROOM.backZ + 0.2);
+    winGroup.add(fin);
+    // pannello a pieghe (3 strisce alternate in profondità)
+    for (let i = 0; i < 3; i++) {
+      const sx = WIN.x + s * (1.06 + (i - 1) * 0.155);
+      addBox(winGroup, 0.155, 2.34, 0.075, curtainMat, sx, rodY - 0.03 - 1.17, ROOM.backZ + 0.2 + (i % 2 ? 0.04 : -0.025));
+    }
+  });
+
+  // luce fredda che entra dalla finestra
+  const windowLight = new THREE.PointLight(0x7fa8ff, 2.4, 7.5, 2);
+  windowLight.position.set(WIN.x, WIN.y, ROOM.backZ + 0.85);
+  room.add(windowLight);
+
+  /* ---------- LUCINE A CATENA SULLA PARETE ---------- */
+  const fairyWarmMat = new THREE.MeshStandardMaterial({ color: 0xffe3a8, emissive: 0xffc46b, emissiveIntensity: 2.8, roughness: 0.3 });
+  const fairyTealMat = new THREE.MeshStandardMaterial({ color: 0xa9f7ff, emissive: 0x4fe8f5, emissiveIntensity: 2.3, roughness: 0.3 });
+  const fairyPts = [];
+  for (let i = 0; i <= 32; i++) {
+    const t = i / 32, x = -5.2 + t * 10.4;
+    const sag = 0.5 * (1 - Math.pow(x / 5.2, 2));
+    fairyPts.push(new THREE.Vector3(x, 4.63 - sag, ROOM.backZ + 0.14));
+  }
+  const fairyCurve = new THREE.CatmullRomCurve3(fairyPts);
+  const wire = new THREE.Mesh(new THREE.TubeGeometry(fairyCurve, 84, 0.011, 5, false), darkMetal);
+  wire.castShadow = false;
+  room.add(wire);
+  const bulbGeo = new THREE.SphereGeometry(0.05, 10, 8);
+  for (let i = 0; i < 30; i++) {
+    const p = fairyCurve.getPoint((i + 0.5) / 30);
+    const bulb = new THREE.Mesh(bulbGeo, i % 7 === 3 ? fairyTealMat : fairyWarmMat);
+    bulb.position.set(p.x, p.y - 0.06, p.z);
+    bulb.castShadow = false;
+    bulb.receiveShadow = false;
+    room.add(bulb);
+  }
+
+  /* ---------- QUADRI SULLA PARETE ---------- */
+  const posterTexA = canvasTexture(360, 480, (ctx, w, h) => {
+    ctx.fillStyle = '#0f1a2e'; ctx.fillRect(0, 0, w, h);
+    const g = ctx.createLinearGradient(0, 120, 0, 360);
+    g.addColorStop(0, '#ffd05a'); g.addColorStop(1, '#ff7a59');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(w / 2, 236, 104, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#0e3d4a';
+    ctx.beginPath(); ctx.moveTo(36, h - 116); ctx.lineTo(150, 246); ctx.lineTo(248, h - 116); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#155a66';
+    ctx.beginPath(); ctx.moveTo(138, h - 116); ctx.lineTo(258, 292); ctx.lineTo(332, h - 116); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(54, h - 84); ctx.lineTo(w - 54, h - 84); ctx.stroke();
+    ctx.fillStyle = '#e8ecf5'; ctx.font = '900 38px Segoe UI, Arial'; ctx.textAlign = 'center';
+    ctx.fillText('SCRIVI', w / 2, 72);
+    ctx.fillStyle = '#00fff5'; ctx.font = '700 20px Segoe UI, Arial';
+    ctx.fillText('IN ORDINE', w / 2, 102);
+  });
+  const posterTexB = canvasTexture(320, 420, (ctx, w, h) => {
+    ctx.fillStyle = '#0f2b35'; ctx.fillRect(0, 0, w, h);
+    ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(-0.52);
+    for (let i = -8; i <= 8; i++) {
+      ctx.fillStyle = i % 2 ? '#d7b05c' : '#0e3a44';
+      ctx.fillRect(i * 44 - 22, -h, 44, h * 2);
+    }
+    ctx.restore();
+    ctx.fillStyle = 'rgba(15, 43, 53, 0.86)';
+    ctx.beginPath(); ctx.arc(w / 2, h / 2 - 8, 74, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#00fff5'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(w / 2, h / 2 - 8, 54, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#ffd400';
+    ctx.beginPath(); ctx.arc(w / 2, h / 2 - 8, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0b1a24'; ctx.fillRect(0, h - 92, w, 92);
+    ctx.fillStyle = '#e8ecf5'; ctx.font = '800 27px Segoe UI, Arial'; ctx.textAlign = 'center';
+    ctx.fillText('MENO CAVI', w / 2, h - 50);
+    ctx.fillStyle = '#00fff5'; ctx.font = '700 18px Segoe UI, Arial';
+    ctx.fillText('PIÙ SPAZIO', w / 2, h - 24);
+  });
+
+  function addPoster(tex, x, y, w, h) {
+    const g = new THREE.Group();
+    g.position.set(x, y, ROOM.backZ + 0.045);
+    addBox(g, w + 0.09, h + 0.09, 0.05, darkMetal, 0, 0, 0, { cast: false });
+    const art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
+    art.position.z = 0.028;
+    g.add(art);
+    room.add(g);
+  }
+  addPoster(posterTexA, 2.05, 2.0, 0.82, 1.08);
+  addPoster(posterTexB, 2.97, 1.92, 0.62, 0.84);
+
+  /* ---------- MENSOLA CON LIBRI E PIANTINA ---------- */
+  const shelfWood = new THREE.MeshStandardMaterial({ color: 0x7c563a, roughness: 0.5, metalness: 0.04, envMapIntensity: 0.35 });
+  const SHELF_Y = 2.8;
+  addBox(room, 2.5, 0.06, 0.28, shelfWood, 3.45, SHELF_Y, ROOM.backZ + 0.17);
+  [2.5, 4.4].forEach(bx => {
+    addBox(room, 0.045, 0.3, 0.045, darkMetal, bx, SHELF_Y - 0.18, ROOM.backZ + 0.06, { cast: false });
+    addBox(room, 0.045, 0.045, 0.26, darkMetal, bx, SHELF_Y - 0.32, ROOM.backZ + 0.15, { cast: false });
+  });
+  const shelfTop = SHELF_Y + 0.03;
+  const bookPalette = [0x0e7490, 0xd9a441, 0xb84a3a, 0x2c3e70, 0xd8cfbb, 0x1f6f5c, 0x8a4f7d];
+  const bookSpecs = [[0.075, 0.44], [0.06, 0.36], [0.09, 0.47], [0.065, 0.39], [0.08, 0.42], [0.06, 0.34], [0.085, 0.45]];
+  let bookX = 2.36;
+  bookSpecs.forEach(([bw, bh], i) => {
+    const mat = new THREE.MeshStandardMaterial({ color: bookPalette[i % bookPalette.length], roughness: 0.75, metalness: 0.02, envMapIntensity: 0.3 });
+    addBox(room, bw, bh, 0.21, mat, bookX + bw / 2, shelfTop + bh / 2, ROOM.backZ + 0.18, { receive: false });
+    bookX += bw + 0.014;
+  });
+  // piantina sulla mensola
+  const terracotta = new THREE.MeshStandardMaterial({ color: 0xa95d3c, roughness: 0.82, metalness: 0.02, envMapIntensity: 0.25 });
+  const shelfPotX = 3.58;
+  addCyl(room, 0.1, 0.078, 0.17, 18, terracotta, shelfPotX, shelfTop + 0.085, ROOM.backZ + 0.18);
+  const shelfLeafMat = new THREE.MeshStandardMaterial({ color: 0x2a8f5a, roughness: 0.65, metalness: 0.02, envMapIntensity: 0.3 });
+  for (let i = 0; i < 8; i++) {
+    const a = i * 2.39996;
+    const lf = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), shelfLeafMat);
+    lf.scale.set(1, 0.45, 1.5);
+    lf.position.set(shelfPotX + Math.cos(a) * 0.11, shelfTop + 0.2 + (i % 3) * 0.045, ROOM.backZ + 0.18 + Math.sin(a) * 0.11);
+    lf.rotation.y = -a;
+    lf.rotation.z = 0.5;
+    lf.castShadow = true;
+    room.add(lf);
+  }
+  // cornice portafoto sulla mensola
+  const miniTex = canvasTexture(160, 200, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#12324a'); g.addColorStop(1, '#2f6f7a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#ffd05a'; ctx.beginPath(); ctx.arc(w / 2, 92, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0e3d4a';
+    ctx.beginPath(); ctx.moveTo(0, h); ctx.lineTo(48, 122); ctx.lineTo(96, h); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#155a66';
+    ctx.beginPath(); ctx.moveTo(74, h); ctx.lineTo(124, 136); ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+  });
+  const miniFrame = new THREE.Group();
+  miniFrame.position.set(4.3, shelfTop, ROOM.backZ + 0.15);
+  addBox(miniFrame, 0.3, 0.38, 0.028, shelfWood, 0, 0.19, 0, { cast: false, rotX: -0.1 });
+  const miniArt = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.31), new THREE.MeshBasicMaterial({ map: miniTex }));
+  miniArt.position.set(0, 0.19, 0.02);
+  miniFrame.add(miniArt);
+  room.add(miniFrame);
+
+  /* ---------- PIANTA DA TERRA (ANGOLO DESTRO) ---------- */
+  const plant = new THREE.Group();
+  plant.position.set(4.85, FLOOR_Y, -1.4);
+  room.add(plant);
+  addCyl(plant, 0.36, 0.27, 0.62, 26, terracotta, 0, 0.31, 0);
+  addCyl(plant, 0.385, 0.385, 0.09, 26, terracotta, 0, 0.6, 0);
+  addCyl(plant, 0.33, 0.33, 0.03, 20, new THREE.MeshStandardMaterial({ color: 0x241a12, roughness: 1 }), 0, 0.655, 0);
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a4630, roughness: 0.85, metalness: 0.02, envMapIntensity: 0.2 });
+  addCyl(plant, 0.045, 0.07, 1.35, 10, trunkMat, 0, 1.25, 0);
+  const plantLeafGeo = new THREE.SphereGeometry(0.5, 14, 10);
+  const plantLeafMats = [0x1f7a4d, 0x2a8f5a, 0x17633f, 0x238257].map(c =>
+    new THREE.MeshStandardMaterial({ color: c, roughness: 0.65, metalness: 0.03, envMapIntensity: 0.35 })
+  );
+  for (let i = 0; i < 11; i++) {
+    const a = i * 2.39996;
+    const ly = 1.42 + (i / 11) * 0.98;
+    const pivot = new THREE.Group();
+    pivot.position.set(Math.cos(a) * 0.08, ly, Math.sin(a) * 0.08);
+    pivot.rotation.y = -a;
+    const leaf = new THREE.Mesh(plantLeafGeo, plantLeafMats[i % plantLeafMats.length]);
+    leaf.scale.set(0.92 - i * 0.018, 0.13, 0.43);
+    leaf.position.set(0.5, 0.04, 0);
+    leaf.rotation.z = 0.34 + (i % 3) * 0.13;
+    leaf.castShadow = true;
+    pivot.add(leaf);
+    plant.add(pivot);
+  }
+
+  /* ---------- LAMPADA DA TERRA (ANGOLO SINISTRO) ---------- */
+  const floorLamp = new THREE.Group();
+  floorLamp.position.set(-4.72, FLOOR_Y, -0.65);
+  room.add(floorLamp);
+  addCyl(floorLamp, 0.29, 0.32, 0.05, 24, darkMetal, 0, 0.025, 0);
+  addCyl(floorLamp, 0.032, 0.032, 2.35, 12, darkMetal, 0, 1.2, 0);
+  const floorShadeMat = new THREE.MeshStandardMaterial({
+    color: 0xd8b98f, roughness: 0.85, metalness: 0.0,
+    emissive: 0xffb066, emissiveIntensity: 0.55, side: THREE.DoubleSide
+  });
+  const floorShade = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.44, 0.48, 26, 1, true), floorShadeMat);
+  floorShade.position.set(0, 2.36, 0);
+  floorShade.castShadow = false;
+  floorLamp.add(floorShade);
+  const shadeRing = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.018, 8, 26), darkMetal);
+  shadeRing.rotation.x = Math.PI / 2;
+  shadeRing.position.set(0, 2.6, 0);
+  floorLamp.add(shadeRing);
+  const floorBulb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.085, 16, 12),
+    new THREE.MeshStandardMaterial({ color: 0xfff1d0, emissive: 0xffd9a0, emissiveIntensity: 3.2 })
+  );
+  floorBulb.position.set(0, 2.28, 0);
+  floorLamp.add(floorBulb);
+  const floorLampLight = new THREE.PointLight(0xffb673, 14, 11, 1.9);
+  floorLampLight.position.set(0, 2.26, 0.05);
+  floorLamp.add(floorLampLight);
+
+  /* ---------- SEDIA ---------- */
+  const chair = new THREE.Group();
+  chair.position.set(3.35, FLOOR_Y, 1.45);
+  chair.rotation.y = Math.atan2(-3.35, -1.45);
+  room.add(chair);
+  const chairFabric = new THREE.MeshStandardMaterial({ color: 0x1c5a66, roughness: 0.9, metalness: 0.0, envMapIntensity: 0.2 });
+  const chairWood = new THREE.MeshStandardMaterial({ color: 0x4a3628, roughness: 0.55, metalness: 0.05, envMapIntensity: 0.35 });
+  addBox(chair, 0.84, 0.14, 0.8, chairFabric, 0, 0.52, 0);
+  addBox(chair, 0.84, 0.72, 0.12, chairFabric, 0, 1.03, -0.38, { rotX: -0.12 });
+  [[-0.34, 0.31], [0.34, 0.31], [-0.34, -0.31], [0.34, -0.31]].forEach(([x, z]) => {
+    addCyl(chair, 0.032, 0.042, 0.47, 10, chairWood, x, 0.23, z, { rotX: z > 0 ? 0.07 : -0.07 });
+  });
+
+  /* ---------- OGGETTI FISSI SULLA SCRIVANIA ---------- */
+  const deskDecor = new THREE.Group();
+  scene.add(deskDecor);
+
+  // monitor: schermo con editor di codice stilizzato
+  const screenTex = canvasTexture(512, 320, (ctx, w, h) => {
+    ctx.fillStyle = '#0a1220'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#111c30'; ctx.fillRect(0, 0, w, 26);
+    ['#ff6b6b', '#ffd400', '#34d399'].forEach((c, i) => {
+      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(16 + i * 18, 13, 5, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.fillStyle = '#0d1728'; ctx.fillRect(0, 26, 108, h - 26);
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = i === 1 ? 'rgba(0,255,245,0.35)' : 'rgba(255,255,255,0.10)';
+      ctx.fillRect(14, 46 + i * 24, 70 - (i % 3) * 14, 8);
+    }
+    const codeColors = ['#00fff5', '#ffd400', '#c792ea', '#7aa2f7', '#e8ecf5', '#ff9d6b'];
+    let sseed = 33;
+    const srnd = () => (sseed = (sseed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 15; i++) {
+      const y = 48 + i * 16;
+      let x = 126 + Math.floor(srnd() * 4) * 18;
+      const parts = 1 + Math.floor(srnd() * 3);
+      for (let p = 0; p < parts; p++) {
+        const len = 28 + srnd() * 105;
+        ctx.fillStyle = codeColors[Math.floor(srnd() * codeColors.length)];
+        ctx.globalAlpha = 0.85;
+        ctx.fillRect(x, y, len, 6);
+        x += len + 10;
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#00fff5'; ctx.font = '700 13px Segoe UI, Arial'; ctx.textAlign = 'left';
+    ctx.fillText('SCRIVINORDINE · studio', 126, 20);
+    ctx.fillStyle = 'rgba(0,255,245,0.08)'; ctx.fillRect(392, 56, 100, 230);
+    ctx.strokeStyle = 'rgba(0,255,245,0.35)'; ctx.lineWidth = 2; ctx.strokeRect(392, 56, 100, 230);
+    ctx.fillStyle = 'rgba(255,212,0,0.75)'; ctx.fillRect(408, 190, 68, 10);
+    ctx.fillStyle = 'rgba(0,255,245,0.6)'; ctx.fillRect(408, 208, 46, 8);
+  });
+  const monitorMat = new THREE.MeshStandardMaterial({ color: 0x12141c, roughness: 0.4, metalness: 0.5, envMapIntensity: 0.6 });
+  addBox(deskDecor, 0.56, 0.03, 0.24, monitorMat, -0.05, SURFACE_Y + 0.015, -1.1);
+  addBox(deskDecor, 0.11, 0.45, 0.06, monitorMat, -0.05, SURFACE_Y + 0.24, -1.15);
+  addBox(deskDecor, 1.5, 0.86, 0.06, monitorMat, -0.05, SURFACE_Y + 0.7, -1.15);
+  const monitorScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.4, 0.76),
+    new THREE.MeshBasicMaterial({ map: screenTex })
+  );
+  monitorScreen.position.set(-0.05, SURFACE_Y + 0.7, -1.118);
+  deskDecor.add(monitorScreen);
+  const monitorGlow = new THREE.PointLight(0x6fd3ff, 2.0, 3, 2);
+  monitorGlow.position.set(-0.05, SURFACE_Y + 0.68, -0.72);
+  deskDecor.add(monitorGlow);
+
+  // tappetino scrivania
+  const deskpadTex = canvasTexture(512, 224, (ctx, w, h) => {
+    ctx.fillStyle = '#101522'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(0,255,245,0.35)'; ctx.lineWidth = 5; ctx.strokeRect(10, 10, w - 20, h - 20);
+    ctx.strokeStyle = 'rgba(255,212,0,0.18)'; ctx.lineWidth = 2; ctx.strokeRect(20, 20, w - 40, h - 40);
+    for (let x = 34; x < w - 24; x += 18) for (let y = 34; y < h - 24; y += 18) {
+      ctx.fillStyle = 'rgba(255,255,255,0.045)'; ctx.fillRect(x, y, 2, 2);
+    }
+    ctx.fillStyle = 'rgba(0,255,245,0.55)'; ctx.font = '700 13px Segoe UI, Arial'; ctx.textAlign = 'right';
+    ctx.fillText('SCRIVINORDINE', w - 34, h - 30);
+  });
+  const deskpad = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.95, 0.82),
+    new THREE.MeshStandardMaterial({ map: deskpadTex, roughness: 0.9, metalness: 0.0, envMapIntensity: 0.2 })
+  );
+  deskpad.rotation.x = -Math.PI / 2;
+  deskpad.position.set(-0.05, SURFACE_Y + 0.004, -0.32);
+  deskpad.receiveShadow = true;
+  deskDecor.add(deskpad);
+
+  // tastiera
+  const keyboardTex = canvasTexture(512, 176, (ctx, w, h) => {
+    ctx.fillStyle = '#171b26'; ctx.fillRect(0, 0, w, h);
+    const rows = 5, cols = 15;
+    const kw = (w - 20) / cols, kh = (h - 18) / rows;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const isSpace = r === rows - 1 && c >= 4 && c <= 10;
+      if (isSpace && c > 4) continue;
+      const x = 10 + c * kw + 2, y = 9 + r * kh + 2;
+      const ww = isSpace ? kw * 7 - 4 : kw - 4;
+      ctx.fillStyle = (r === 0 && c === 0) ? '#00c8c2' : (r === 3 && c === 13) ? '#d7a93a' : '#262c3c';
+      ctx.beginPath(); ctx.roundRect(x, y, ww, kh - 4, 3); ctx.fill();
+    }
+  });
+  addBox(deskDecor, 1.2, 0.045, 0.4, monitorMat, -0.05, SURFACE_Y + 0.0225, -0.42);
+  const keys = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.14, 0.36),
+    new THREE.MeshBasicMaterial({ map: keyboardTex })
+  );
+  keys.rotation.x = -Math.PI / 2;
+  keys.position.set(-0.05, SURFACE_Y + 0.0465, -0.42);
+  deskDecor.add(keys);
+
+  // mouse
+  const mouseMat = new THREE.MeshStandardMaterial({ color: 0x1a1d28, roughness: 0.45, metalness: 0.3, envMapIntensity: 0.5 });
+  const mouse = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), mouseMat);
+  mouse.scale.set(0.13, 0.06, 0.21);
+  mouse.position.set(0.76, SURFACE_Y + 0.045, -0.4);
+  mouse.castShadow = true;
+  deskDecor.add(mouse);
+  const mouseLed = new THREE.Mesh(
+    new THREE.BoxGeometry(0.028, 0.012, 0.11),
+    new THREE.MeshStandardMaterial({ color: 0x9ff7ff, emissive: 0x4fe8f5, emissiveIntensity: 1.6 })
+  );
+  mouseLed.position.set(0.76, SURFACE_Y + 0.102, -0.36);
+  deskDecor.add(mouseLed);
+
+  // tazza
+  const mugMat = new THREE.MeshStandardMaterial({ color: 0xd9d2c4, roughness: 0.55, metalness: 0.05, envMapIntensity: 0.4 });
+  addCyl(deskDecor, 0.11, 0.098, 0.2, 22, mugMat, 1.92, SURFACE_Y + 0.1, 0.98);
+  const coffee = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.09, 0.09, 0.008, 20),
+    new THREE.MeshStandardMaterial({ color: 0x3a2416, roughness: 0.35 })
+  );
+  coffee.position.set(1.92, SURFACE_Y + 0.197, 0.98);
+  deskDecor.add(coffee);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.017, 8, 18, Math.PI * 1.25), mugMat);
+  handle.position.set(2.025, SURFACE_Y + 0.105, 0.98);
+  handle.rotation.z = -0.9;
+  handle.castShadow = true;
+  deskDecor.add(handle);
+
+  // quaderno + penna
+  const noteGroup = new THREE.Group();
+  noteGroup.position.set(1.84, SURFACE_Y, 0.3);
+  noteGroup.rotation.y = 0.14;
+  addBox(noteGroup, 0.42, 0.02, 0.56, new THREE.MeshStandardMaterial({ color: 0x1d3a5c, roughness: 0.7 }), 0, 0.01, 0);
+  addBox(noteGroup, 0.39, 0.018, 0.53, new THREE.MeshStandardMaterial({ color: 0xe4dcc8, roughness: 0.85 }), 0.005, 0.029, 0);
+  addBox(noteGroup, 0.42, 0.006, 0.56, new THREE.MeshStandardMaterial({ color: 0x24466d, roughness: 0.7 }), 0, 0.041, 0);
+  addBox(noteGroup, 0.045, 0.004, 0.56, new THREE.MeshStandardMaterial({ color: 0xd7b05c, roughness: 0.4, metalness: 0.5 }), -0.12, 0.045, 0);
+  const pen = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.014, 0.014, 0.34, 10),
+    new THREE.MeshStandardMaterial({ color: 0xffd400, roughness: 0.35, metalness: 0.55 })
+  );
+  pen.rotation.z = Math.PI / 2;
+  pen.rotation.y = 0.45;
+  pen.position.set(0.02, 0.07, 0.1);
+  pen.castShadow = true;
+  noteGroup.add(pen);
+  deskDecor.add(noteGroup);
+
+  /* ---------- PULVISCOLO NELLA LUCE ---------- */
+  const DUST_COUNT = 90;
+  const dustGeo = new THREE.BufferGeometry();
+  const dustPos = new Float32Array(DUST_COUNT * 3);
+  let dseed = 5;
+  const drnd = () => (dseed = (dseed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < DUST_COUNT; i++) {
+    dustPos[i * 3] = -4.6 + drnd() * 8.6;
+    dustPos[i * 3 + 1] = 0.3 + drnd() * 3.4;
+    dustPos[i * 3 + 2] = -2.2 + drnd() * 5.2;
+  }
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+    color: 0xffe4b0, size: 0.035, transparent: true, opacity: 0.5,
+    depthWrite: false, blending: THREE.AdditiveBlending
+  }));
+  scene.add(dust);
+
   /* ============== ORBIT CONTROLS ============== */
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.set(0, 1.05, 0);
+  controls.target.set(0, 1.5, -0.2);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
-  controls.rotateSpeed = 0.65;
+  controls.rotateSpeed = 0.62;
   controls.zoomSpeed = 0.85;
-  controls.minDistance = 3.2;
-  controls.maxDistance = isMobile ? 20 : 15;
-  controls.minPolarAngle = 0.15;
-  controls.maxPolarAngle = Math.PI / 2 - 0.06;
+  controls.minDistance = 3.4;
+  controls.maxDistance = 16;
+  controls.minPolarAngle = 0.62;
+  controls.maxPolarAngle = 1.45;
+  // La stanza ha il fronte aperto: limitiamo la rotazione per restare dentro le pareti
+  controls.minAzimuthAngle = -0.8;
+  controls.maxAzimuthAngle = 0.8;
   controls.enablePan = false;
   controls.autoRotate = false;
   controls.update();
@@ -898,6 +1503,9 @@ function init() {
       group.position.x = pos.x;
       group.position.z = pos.z;
     });
+    // Sui telefoni la griglia 2x2 occupa tutta la scrivania: nascondiamo gli
+    // oggetti decorativi da tavolo (restano stanza, mobili e prodotti).
+    deskDecor.visible = !compact;
   }
   applyResponsiveLayout();
 
@@ -905,25 +1513,35 @@ function init() {
   // uscire dall'inquadratura su mobile) con margine per le etichette HTML.
   function fitCameraToProducts() {
     scene.updateMatrixWorld(true); // fondamentale: le posizioni dei gruppi sono appena cambiate
-    const compact = camera.aspect < 0.85;
-    const box = new THREE.Box3();
-    // Su schermi larghi includiamo anche la scrivania nell'inquadratura;
-    // sul telefono la griglia prodotti viene inquadrata più stretta.
-    if (!compact) box.expandByObject(desk);
-    productGroups.forEach(g => g.traverse(o => {
-      if (o.isMesh && !o.userData.isHitArea && o.geometry) box.expandByObject(o);
-    }));
-    // Spazio extra in alto per le etichette HTML e piccolo margine sotto
-    box.max.y += 0.72;
-    box.min.y -= 0.08;
-
-    const center = box.getCenter(new THREE.Vector3());
-    const target = new THREE.Vector3(0, THREE.MathUtils.clamp(center.y, 1.05, 1.45), 0);
-
-    // Leggera angolazione 3/4 su tablet; quasi frontale su telefono (griglia) e desktop.
     const aspect = camera.aspect;
-    const azimuth = aspect < 0.85 ? 0.16 : aspect < 1.2 ? 0.34 : 0.1;
-    const elevation = 0.4; // radianti sopra l'orizzonte (~23°)
+    const compact = aspect < 0.85;
+    const box = new THREE.Box3();
+    let target, azimuth, elevation;
+
+    if (compact) {
+      // Telefono verticale: inquadratura stretta sulla griglia 2x2 dei prodotti
+      productGroups.forEach(g => g.traverse(o => {
+        if (o.isMesh && !o.userData.isHitArea && o.geometry) box.expandByObject(o);
+      }));
+      box.max.y += 0.72;
+      box.min.y -= 0.08;
+      const center = box.getCenter(new THREE.Vector3());
+      target = new THREE.Vector3(0, THREE.MathUtils.clamp(center.y, 1.05, 1.45), 0);
+      azimuth = 0.16;
+      elevation = 0.4;
+    } else {
+      // Schermi larghi: inquadriamo la stanza (parete, finestra, mensola, scrivania)
+      box.set(new THREE.Vector3(-4.7, FLOOR_Y - 0.02, -2.62), new THREE.Vector3(4.7, 4.72, 1.7));
+      productGroups.forEach(g => g.traverse(o => {
+        if (o.isMesh && !o.userData.isHitArea && o.geometry) {
+          const b = new THREE.Box3().setFromObject(o);
+          box.union(b);
+        }
+      }));
+      target = new THREE.Vector3(0, 1.5, -0.2);
+      azimuth = aspect < 1.25 ? 0.32 : 0.18;
+      elevation = 0.3; // ~17° sopra l'orizzonte
+    }
     const cosE = Math.cos(elevation), sinE = Math.sin(elevation);
     const dir = new THREE.Vector3(Math.sin(azimuth) * cosE, sinE, Math.cos(azimuth) * cosE);
     const worldUp = new THREE.Vector3(0, 1, 0);
@@ -951,8 +1569,13 @@ function init() {
 
     camera.position.copy(target).addScaledVector(dir, distance);
     controls.target.copy(target);
-    controls.minDistance = Math.max(3, distance * 0.42);
-    controls.maxDistance = Math.max(15, distance * 2.1);
+    const maxAz = compact ? 0.55 : aspect < 1.25 ? 0.7 : 0.8;
+    controls.minAzimuthAngle = -maxAz;
+    controls.maxAzimuthAngle = maxAz;
+    controls.minPolarAngle = compact ? 0.78 : 0.62;
+    controls.maxPolarAngle = 1.45;
+    controls.minDistance = Math.max(3.2, distance * 0.45);
+    controls.maxDistance = Math.max(15, distance * 1.9);
     controls.update();
   }
   fitCameraToProducts();
@@ -1183,6 +1806,8 @@ function init() {
       productGroups.forEach((group, i) => {
         group.rotation.y += (0.0026 + i * 0.0007) * (dt * 60);
       });
+      dust.rotation.y += 0.006 * dt;
+      dust.position.y = Math.sin(clock.elapsedTime * 0.35) * 0.04;
     }
 
     controls.update();
@@ -1206,6 +1831,11 @@ function init() {
     THREE,
     products,
     groups: productGroups,
+    room,
+    chair,
+    floorLamp,
+    plant,
+    deskDecor,
     camera,
     controls,
     openCard,
