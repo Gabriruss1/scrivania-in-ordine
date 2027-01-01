@@ -153,7 +153,18 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     pointer-events: none;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0,255,245,0.45) rgba(255,255,255,0.04);
   }
+  #product-card::-webkit-scrollbar { width: 10px; }
+  #product-card::-webkit-scrollbar-track { background: transparent; }
+  #product-card::-webkit-scrollbar-thumb {
+    background: rgba(0,255,245,0.32);
+    border-radius: 8px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  #product-card::-webkit-scrollbar-thumb:hover { background: rgba(0,255,245,0.6); background-clip: content-box; }
 
   #product-card.open {
     opacity: 1;
