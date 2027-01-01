@@ -308,6 +308,16 @@
     letter-spacing: 0.02em;
   }
 
+  /* Sfumatura di leggibilità in alto (logo + sottotitolo sopra le lucine) */
+  #top-scrim {
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    height: 84px;
+    z-index: 5;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(5,5,10,0.78) 0%, rgba(5,5,10,0.36) 48%, rgba(5,5,10,0) 100%);
+  }
+
   /* Sfumatura di leggibilità in basso (hint + informativa) */
   #bottom-scrim {
     position: absolute;
@@ -399,6 +409,7 @@
 <body>
 
 <div id="canvas-container" aria-hidden="true"></div>
+<div id="top-scrim" aria-hidden="true"></div>
 <div id="bottom-scrim" aria-hidden="true"></div>
 
 <div id="loader">
