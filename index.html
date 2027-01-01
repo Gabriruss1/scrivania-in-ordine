@@ -2,9 +2,29 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Scrivania in Ordine 3D — Vetrina prodotti</title>
-<meta name="description" content="Scrivania in Ordine 3D: esplora i prodotti in una vetrina tridimensionale realistica. Link affiliati Amazon — il prezzo per te non cambia.">
+<meta name="description" content="Scrivania in Ordine 3D: esplora i prodotti in una vetrina tridimensionale interattiva. Link affiliati Amazon — il prezzo per te non cambia.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%97%82%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<script>
+  /* Rete di sicurezza: se il modulo 3D non parte (CDN bloccata, rete lenta),
+     dopo 12 secondi l'utente non resta con il caricamento infinito. */
+  window.__vetrinaReady = false;
+  window.__vetrinaFatal = function (err) {
+    var l = document.getElementById('loader');
+    if (!l || window.__vetrinaReady) return;
+    l.innerHTML =
+      '<div style="font-size:44px;margin-bottom:10px">⚠️</div>' +
+      '<p style="color:#ffb4b4;max-width:340px;line-height:1.6;margin:0 auto 16px">' +
+      'La vetrina 3D non &egrave; riuscita a partire.<br>Controlla la connessione e riprova.</p>' +
+      '<button onclick="location.reload()" style="background:#00fff5;color:#06121a;border:0;border-radius:14px;font-weight:900;font-size:.95rem;padding:.8rem 1.6rem;cursor:pointer">RICARICA</button>';
+  };
+  setTimeout(function () {
+    if (window.__vetrinaReady) return;
+    var l = document.getElementById('loader');
+    if (l && document.body.contains(l)) window.__vetrinaFatal(new Error('timeout'));
+  }, 12000);
+</script>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -12,10 +32,12 @@
     --bg: #0b0b10;
     --accent: #00fff5;
     --gold: #ffd400;
-    --card: rgba(18, 18, 26, 0.94);
+    --card: rgba(18, 18, 26, 0.96);
     --text: #e8e8f0;
     --muted: #8a8ea0;
   }
+
+  html, body { height: 100%; }
 
   body {
     background: var(--bg);
@@ -24,15 +46,17 @@
     overflow: hidden;
     height: 100vh;
     width: 100vw;
+    -webkit-font-smoothing: antialiased;
   }
 
   /* Canvas */
   #canvas-container {
     position: absolute;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
+    inset: 0;
     z-index: 1;
   }
+  #canvas-container canvas { display: block; cursor: grab; touch-action: none; }
+  #canvas-container canvas:active { cursor: grabbing; }
 
   /* Header */
   header {
@@ -43,6 +67,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 1rem;
     pointer-events: none;
   }
 
@@ -54,6 +79,7 @@
     color: var(--accent);
     text-shadow: 0 0 20px rgba(0,255,245,0.45);
     pointer-events: auto;
+    white-space: nowrap;
   }
   .logo span { color: var(--gold); }
 
@@ -64,35 +90,54 @@
     text-transform: uppercase;
     opacity: 0.85;
     pointer-events: auto;
+    text-align: right;
   }
 
   /* Etichette prodotto sempre visibili */
   .label {
     position: absolute;
-    padding: 5px 14px;
+    padding: 6px 14px;
     background: rgba(12, 12, 18, 0.92);
     border: 2px solid rgba(255, 212, 0, 0.45);
     border-radius: 14px;
     color: #fff;
     font-size: 0.75rem;
     font-weight: 800;
+    line-height: 1.35;
+    text-align: center;
     pointer-events: none;
     white-space: nowrap;
-    transform: translate(-50%, -110%);
-    box-shadow: 0 0 18px rgba(255, 212, 0, 0.25);
+    transform: translate(-50%, -100%);
+    box-shadow: 0 0 18px rgba(255, 212, 0, 0.22);
     backdrop-filter: blur(6px);
     opacity: 0;
     transition: opacity 0.25s;
     z-index: 25;
+    will-change: left, top;
   }
+  .label small { display: block; color: var(--accent); font-size: 0.72rem; font-weight: 900; margin-top: 1px; }
   .label.show { opacity: 1; }
+
+  /* Backdrop modale */
+  #backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 90;
+    background: rgba(4, 4, 10, 0.55);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s;
+  }
+  #backdrop.open { opacity: 1; visibility: visible; }
 
   /* Card prodotto */
   #product-card {
     position: absolute;
     top: 50%; left: 50%;
-    transform: translate(-50%, -50%) scale(0.75);
-    width: 90vw;
+    transform: translate(-50%, -50%) scale(0.9);
+    width: 92vw;
     max-width: 560px;
     max-height: 88vh;
     background: var(--card);
@@ -100,12 +145,13 @@
     border-radius: 30px;
     box-shadow: 0 0 90px rgba(0, 255, 245, 0.12), 0 40px 120px rgba(0,0,0,0.75);
     backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
     z-index: 100;
     opacity: 0;
     visibility: hidden;
-    transition: all 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-    padding: 0;
+    transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1), visibility 0.35s;
     overflow-y: auto;
+    overscroll-behavior: contain;
     pointer-events: none;
   }
 
@@ -118,37 +164,54 @@
 
   .card-header {
     position: relative;
-    height: 230px;
+    height: 210px;
     background: #050508;
     overflow: hidden;
     border-radius: 30px 30px 0 0;
   }
 
-  .card-preview {
-    width: 100%; height: 100%;
-    object-fit: cover;
-    opacity: 0.95;
+  .card-visual {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
   }
+  .card-visual::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 62%, transparent 0%, rgba(0,0,0,0.45) 100%);
+  }
+  .card-visual .visual-emoji {
+    font-size: 104px;
+    line-height: 1;
+    filter: drop-shadow(0 18px 34px rgba(0,0,0,0.65));
+    animation: floatEmoji 4.5s ease-in-out infinite;
+    position: relative;
+    z-index: 1;
+  }
+  @keyframes floatEmoji { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-12px) rotate(3deg); } }
 
   .card-close {
     position: absolute;
-    top: 20px; right: 22px;
+    top: 18px; right: 20px;
     width: 44px; height: 44px;
     background: rgba(0,0,0,0.55);
     border: 1px solid rgba(255,255,255,0.35);
     border-radius: 50%;
     color: #fff;
-    font-size: 1.6rem;
+    font-size: 1.5rem;
     line-height: 1;
     display: flex; align-items: center; justify-content: center;
     cursor: pointer;
     z-index: 6;
-    transition: all 0.2s;
-    user-select: none;
+    transition: transform 0.2s, background 0.2s, border-color 0.2s;
   }
   .card-close:hover { background: rgba(0,255,245,0.25); border-color: var(--accent); transform: rotate(90deg); }
 
-  .card-body { padding: 2rem 2.2rem 2.2rem; }
+  .card-body { padding: 1.8rem 2.1rem 2.1rem; }
 
   .card-kicker {
     font-size: 0.72rem;
@@ -159,93 +222,104 @@
     margin-bottom: 0.55rem;
   }
 
-  .card-title { font-size: 1.6rem; font-weight: 900; margin-bottom: 0.4rem; line-height: 1.3; letter-spacing: -0.02em; }
+  .card-title { font-size: 1.55rem; font-weight: 900; margin-bottom: 0.4rem; line-height: 1.28; letter-spacing: -0.02em; }
 
   .card-price {
-    font-size: 2rem;
+    font-size: 1.95rem;
     font-weight: 900;
     color: var(--accent);
     margin-bottom: 0.5rem;
+    text-shadow: 0 0 26px rgba(0,255,245,0.25);
   }
 
   .card-rating {
     display: flex; align-items: center; gap: 10px;
     font-size: 0.9rem; color: var(--gold);
-    margin-bottom: 1.3rem;
+    margin-bottom: 1.2rem;
+    flex-wrap: wrap;
   }
-  .card-rating .stars { color: var(--gold); }
+  .card-rating .stars { color: var(--gold); letter-spacing: 2px; }
+  .card-rating .reviews { color: var(--muted); font-size: 0.82rem; }
 
   .card-desc {
-    font-size: 1.02rem;
+    font-size: 1rem;
     color: #c8ccd6;
-    line-height: 1.75;
-    margin-bottom: 1.8rem;
-    max-height: 160px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    display: -webkit-box;
-    -webkit-line-clamp: 7;
-    -webkit-box-orient: vertical;
+    line-height: 1.7;
+    margin-bottom: 1.5rem;
   }
 
   .card-features {
-    display: flex; gap: 10px;
-    margin-bottom: 2rem;
+    display: flex; gap: 9px;
+    margin-bottom: 1.8rem;
     flex-wrap: wrap;
   }
   .card-features span {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     color: #fff;
     background: rgba(255,255,255,0.05);
-    padding: 7px 16px;
+    padding: 7px 14px;
     border-radius: 14px;
-    border: 1px solid rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.09);
     font-weight: 700;
   }
 
   .btn-amazon {
+    display: block;
     width: 100%;
     background: linear-gradient(135deg, #ff9900 0%, #e88c00 100%);
-    border: none;
     border-radius: 18px;
     color: #fff;
     font-size: 1.05rem;
     font-weight: 900;
-    padding: 1.15rem 0;
+    padding: 1.1rem 0;
     cursor: pointer;
-    box-shadow: 0 14px 45px rgba(255,153,0,0.45);
-    transition: all 0.28s;
+    box-shadow: 0 14px 45px rgba(255,153,0,0.4);
+    transition: transform 0.25s, box-shadow 0.25s, filter 0.25s;
     text-transform: uppercase;
     letter-spacing: 0.08em;
+    text-align: center;
+    text-decoration: none;
   }
   .btn-amazon:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 20px 55px rgba(255,153,0,0.6);
-    filter: brightness(1.1);
+    transform: translateY(-3px);
+    box-shadow: 0 20px 55px rgba(255,153,0,0.58);
+    filter: brightness(1.08);
   }
   .btn-amazon:active { transform: translateY(0); }
   .btn-amazon .tag {
     display: block;
     font-size: 0.68rem;
     font-weight: 600;
-    opacity: 0.85;
+    opacity: 0.9;
     margin-top: 6px;
     text-transform: none;
+    letter-spacing: 0.02em;
+  }
+
+  /* Sfumatura di leggibilità in basso (hint + informativa) */
+  #bottom-scrim {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: clamp(150px, 24vh, 230px);
+    z-index: 5;
+    pointer-events: none;
+    background: linear-gradient(to top, rgba(5,5,10,0.88) 0%, rgba(5,5,10,0.55) 42%, rgba(5,5,10,0) 100%);
   }
 
   /* Disclosure */
   .disclosure {
     position: absolute;
-    bottom: 1.1rem; left: 50%;
+    bottom: 1rem; left: 50%;
     transform: translateX(-50%);
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     color: var(--muted);
     text-align: center;
-    max-width: 820px;
+    max-width: 840px;
+    width: calc(100% - 2rem);
     line-height: 1.6;
     z-index: 20;
     pointer-events: none;
-    opacity: 0.9;
+    opacity: 0.92;
   }
   .disclosure strong { color: var(--gold); }
   .disclosure code { color: var(--accent); background: rgba(0,255,245,0.08); padding: 2px 7px; border-radius: 5px; }
@@ -253,18 +327,20 @@
   /* Hint */
   .hint {
     position: absolute;
-    bottom: 3.2rem; left: 50%;
+    bottom: 3.4rem; left: 50%;
     transform: translateX(-50%);
-    font-size: 0.78rem;
-    color: rgba(255,255,255,0.5);
-    letter-spacing: 0.16em;
+    font-size: 0.76rem;
+    color: rgba(255,255,255,0.55);
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     z-index: 20;
     pointer-events: none;
     text-align: center;
+    width: max-content;
+    max-width: 92vw;
     animation: pulse 3.5s infinite;
   }
-  @keyframes pulse { 0%,100%{opacity:0.5} 50%{opacity:0.95} }
+  @keyframes pulse { 0%,100% { opacity: 0.5; } 50% { opacity: 0.95; } }
 
   /* Loader */
   #loader {
@@ -272,16 +348,46 @@
     transform: translate(-50%, -50%);
     z-index: 1000;
     text-align: center;
+    width: 90vw;
+    transition: opacity 0.6s ease;
   }
+  #loader.hide { opacity: 0; pointer-events: none; }
   #loader .dot { display: inline-block; width: 14px; height: 14px; background: var(--accent); border-radius: 50%; margin: 3px; animation: bounce 1.4s infinite both; }
-  #loader .dot:nth-child(2){animation-delay:0.2s} #loader .dot:nth-child(3){animation-delay:0.4s}
-  @keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.8);opacity:0.6}}
+  #loader .dot:nth-child(2) { animation-delay: 0.2s; }
+  #loader .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,100% { transform: scale(1); } 50% { transform: scale(1.8); opacity: 0.6; } }
   #loader p { margin-top: 16px; font-size: 0.85rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; }
+
+  /* Responsive */
+  @media (max-width: 720px) {
+    header { padding: 0.9rem 1.1rem; }
+    .logo { font-size: 1.05rem; letter-spacing: 0.12em; }
+    .subtitle { display: none; }
+    .hint { bottom: 6.4rem; font-size: 0.64rem; letter-spacing: 0.1em; line-height: 1.7; }
+    .disclosure { font-size: 0.6rem; bottom: 0.7rem; line-height: 1.55; }
+    .card-body { padding: 1.4rem 1.3rem 1.6rem; }
+    .card-title { font-size: 1.3rem; }
+    .card-price { font-size: 1.65rem; }
+    .card-header { height: 180px; }
+    .card-visual .visual-emoji { font-size: 84px; }
+    .label { font-size: 0.66rem; padding: 5px 10px; }
+    .label small { font-size: 0.64rem; }
+  }
+
+  @media (max-height: 640px) {
+    .hint { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hint, .card-visual .visual-emoji { animation: none; }
+    * { scroll-behavior: auto !important; }
+  }
 </style>
 </head>
 <body>
 
-<div id="canvas-container"></div>
+<div id="canvas-container" aria-hidden="true"></div>
+<div id="bottom-scrim" aria-hidden="true"></div>
 
 <div id="loader">
   <div class="dot"></div><div class="dot"></div><div class="dot"></div>
@@ -293,527 +399,819 @@
   <div class="subtitle">Vetrina prodotti 3D · Link affiliati Amazon</div>
 </header>
 
-<div class="hint">Ruota con il dito · Tocca un prodotto per aprirlo</div>
+<div class="hint">Trascina per ruotare · Clicca o tocca un prodotto</div>
 
 <div class="disclosure">
-  <strong>Informativa affiliato:</strong> alcuni link su questo sito sono link affiliati Amazon (tag <code>smartdesk01-21</code>). Se acquisti tramite un link affiliato, riceviamo una piccola commissione mentre <strong>il prezzo per te non cambia</strong>. Prezzi e disponibilità soggetti a variazioni.
+  <strong>Informativa affiliato:</strong> alcuni link su questo sito sono link affiliati Amazon (tag <code>smartdesk01-21</code>). Se acquisti tramite un link affiliato, riceviamo una piccola commissione mentre <strong>il prezzo per te non cambia</strong>. Prezzi e disponibilità soggetti a variazioni: verifica sempre il prezzo finale su Amazon prima dell'acquisto.
 </div>
 
-<div id="product-card">
+<div id="backdrop"></div>
+
+<div id="product-card" role="dialog" aria-modal="true" aria-labelledby="card-title" aria-hidden="true">
   <div class="card-header">
-    <img id="card-img" class="card-preview" src="" alt="Prodotto">
-    <button class="card-close" id="card-close">✕</button>
+    <div class="card-visual" id="card-visual"><span class="visual-emoji" id="card-emoji">🔌</span></div>
+    <button class="card-close" id="card-close" aria-label="Chiudi scheda prodotto">✕</button>
   </div>
   <div class="card-body">
     <div class="card-kicker" id="card-kicker">Prodotto selezionato</div>
     <h2 class="card-title" id="card-title">Titolo prodotto</h2>
     <div class="card-price" id="card-price">0,00 €</div>
-    <div class="card-rating" id="card-rating">
-      <span class="stars" id="card-stars">★★★★★</span>
-      <span id="card-reviews">(0 recensioni)</span>
+    <div class="card-rating">
+      <span class="stars" id="card-stars" aria-hidden="true">★★★★★</span>
+      <span class="reviews" id="card-reviews">(0 recensioni)</span>
     </div>
     <p class="card-desc" id="card-desc">Descrizione del prodotto.</p>
     <div class="card-features" id="card-features"></div>
-    <button class="btn-amazon" id="card-btn">
+    <a class="btn-amazon" id="card-btn"
+       href="https://www.amazon.it/dp/B0DPWNV1F9?tag=smartdesk01-21"
+       target="_blank" rel="nofollow noopener sponsored">
       Acquista su Amazon
       <span class="tag">Link affiliato · Prezzo invariato per te</span>
-    </button>
+    </a>
   </div>
 </div>
 
-<!-- Three.js core -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
-<!-- OrbitControls -->
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
-<script>
-/* ============== CONFIG PRODOTTI ============== */
-const products = [
-  {
-    id: 'portacavi',
-    title: 'Portacavi sotto scrivania',
-    kicker: 'Senza forare, si fissa in un attimo',
-    price: '15,99 €',
-    asin: 'B0DPWNV1F9',
-    rating: 4.6,
-    reviews: '377 recensioni',
-    desc: 'Si fissa sotto il bordo della scrivania senza forare il legno. Mantiene cavi e alimentatori sollevati e ordinati, salvando spazio e proteggendo i cavi.',
-    features: ['Niente foratura', 'Adatto a bordi standard', 'Salva spazio'],
-    color: 0x00fff5,
-    shape: 'cable-tray',
-    emoji: '🔌',
-    pos: { x: -2.6, y: 0, z: 0.8 },
-    rot: { x: 0, y: 0, z: 0 }
-  },
-  {
-    id: 'kit-cavi',
-    title: 'SOULWIT Kit gestione cavi',
-    kicker: 'Guaine, clip e fascette',
-    price: '19,95 €',
-    asin: 'B0928VJDZ3',
-    rating: 4.6,
-    reviews: '8.201 recensioni',
-    desc: 'Kit completo con guaine, clip adesive e fascette per gestire tutti i cavi di monitor, laptop e caricabatterie in un unico sistema ordinato.',
-    features: ['Kit completo', '8.201 recensioni', 'Multiuso'],
-    color: 0xffd400,
-    shape: 'cable-kit',
-    emoji: '🧩',
-    pos: { x: 0.8, y: 0, z: -2.4 },
-    rot: { x: 0, y: 0.4, z: 0 }
-  },
-  {
-    id: 'organizer',
-    title: 'Marbrasse Organizer 360°',
-    kicker: 'Base girevole da tavolo',
-    price: '19,69 €',
-    asin: 'B0DBV6B4NR',
-    rating: 4.6,
-    reviews: '976 recensioni',
-    desc: 'Organizer da appoggio con rotazione a 360°. Ideale per penne, note, telefono e piccoli oggetti da tenere sempre a portata di mano.',
-    features: ['Rotazione 360°', 'Salvaspazio', 'Design moderno'],
-    color: 0xff6b35,
-    shape: 'organizer',
-    emoji: '🗄️',
-    pos: { x: 2.4, y: 0, z: 0.6 },
-    rot: { x: 0, y: -0.5, z: 0 }
-  },
-  {
-    id: 'lampada',
-    title: 'Lampada da Scrivania LED 24W',
-    kicker: 'Luce per lavorare e studiare',
-    price: '45 €',
-    asin: 'B0FB99V6G5',
-    rating: 4.3,
-    reviews: '1.200 recensioni',
-    desc: 'Lampada LED con telecomando, 1500 Lumen, lunghezza 80 cm. Riduce l\'affaticamento visivo durante lavoro, studio o lettura serale.',
-    features: ['24W LED', 'Telecomando', '1500 Lumen'],
-    color: 0x00ff88,
-    shape: 'lamp',
-    emoji: '💡',
-    pos: { x: -0.4, y: 0, z: 2.6 },
-    rot: { x: 0, y: 0, z: 0 }
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
   }
-];
+}
+</script>
 
-/* ============== SCENE THREE.JS ============== */
-const container = document.getElementById('canvas-container');
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b0b10);
-scene.fog = new THREE.FogExp2(0x0b0b10, 0.05);
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-camera.position.set(0, 3.5, 7);
-
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.setClearColor(0x0b0b10, 1);
-container.appendChild(renderer.domElement);
-
-/* Luci */
-const ambient = new THREE.AmbientLight(0xffffff, 0.45);
-scene.add(ambient);
-
-const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
-dirLight.position.set(4, 8, 4);
-dirLight.castShadow = true;
-dirLight.shadow.mapSize.width = 2048;
-dirLight.shadow.mapSize.height = 2048;
-dirLight.shadow.camera.near = 0.5;
-dirLight.shadow.camera.far = 20;
-dirLight.shadow.camera.left = -6;
-dirLight.shadow.camera.right = 6;
-dirLight.shadow.camera.top = 6;
-dirLight.shadow.camera.bottom = -6;
-scene.add(dirLight);
-
-const fillLight = new THREE.PointLight(0x00fff5, 0.9, 18);
-fillLight.position.set(-4, 2, 3);
-scene.add(fillLight);
-
-const fillLight2 = new THREE.PointLight(0xffd400, 0.7, 18);
-fillLight2.position.set(4, 1, -4);
-scene.add(fillLight2);
-
-/* Pavimento griglia scura */
-const gridHelper = new THREE.GridHelper(60, 60, 0x1a1a22, 0x0d0d12);
-gridHelper.material.opacity = 0.35;
-gridHelper.material.transparent = true;
-gridHelper.position.y = -1.51;
-scene.add(gridHelper);
-
-/* Riflesso pavimento (specchio sfocato) */
-const planeGeo = new THREE.PlaneGeometry(40, 40);
-const planeMat = new THREE.MeshStandardMaterial({
-  color: 0x050508,
-  roughness: 0.05,
-  metalness: 0.9
-});
-const floorReflect = new THREE.Mesh(planeGeo, planeMat);
-floorReflect.rotation.x = -Math.PI / 2;
-floorReflect.position.y = -1.5;
-floorReflect.receiveShadow = true;
-scene.add(floorReflect);
-
-/* OrbitControls */
-const controls = new THREE.OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.06;
-controls.rotateSpeed = 0.6;
-controls.zoomSpeed = 0.8;
-controls.minDistance = 3;
-controls.maxDistance = 14;
-controls.minPolarAngle = 0.1;
-controls.maxPolarAngle = Math.PI / 2 - 0.05;
-controls.enablePan = false;
-controls.autoRotate = false;
-controls.autoRotateSpeed = 0.5;
-
-/* ============== SCRIVANIA 3D ============== */
-// Piano scrivania (legno)
-const deskTopGeo = new THREE.BoxGeometry(4.2, 0.35, 2.6);
-const deskTopMat = new THREE.MeshStandardMaterial({
-  color: 0x5d4037,
-  roughness: 0.4,
-  metalness: 0.1,
-  emissive: 0x2a1b10,
-  emissiveIntensity: 0.15
-});
-const deskTop = new THREE.Mesh(deskTopGeo, deskTopMat);
-deskTop.position.set(0, 0.6, 0);
-deskTop.castShadow = true;
-deskTop.receiveShadow = true;
-scene.add(deskTop);
-
-// Bordo piano (spessore)
-const deskEdgeGeo = new THREE.BoxGeometry(4.2, 0.12, 2.6);
-const deskEdgeMat = new THREE.MeshStandardMaterial({
-  color: 0x3e2723,
-  roughness: 0.5,
-  metalness: 0.05
-});
-const deskEdge = new THREE.Mesh(deskEdgeGeo, deskEdgeMat);
-deskEdge.position.set(0, 0.425, 0);
-deskEdge.castShadow = true;
-deskEdge.receiveShadow = true;
-scene.add(deskEdge);
-
-// Gambe scrivania (metallo)
-const legGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.8, 12);
-const legMat = new THREE.MeshStandardMaterial({
-  color: 0x222222,
-  roughness: 0.3,
-  metalness: 0.8
-});
-const legPositions = [
-  { x: -1.85, z: -1.05 }, { x: 1.85, z: -1.05 },
-  { x: -1.85, z: 1.05 }, { x: 1.85, z: 1.05 }
-];
-legPositions.forEach(p => {
-  const leg = new THREE.Mesh(legGeo, legMat);
-  leg.position.set(p.x, 0.2, p.z);
-  leg.castShadow = true;
-  leg.receiveShadow = true;
-  scene.add(leg);
-});
-
-// Traversa sotto scrivania
-const braceGeo = new THREE.BoxGeometry(3.2, 0.06, 0.06);
-const braceMat = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.9 });
-const brace1 = new THREE.Mesh(braceGeo, braceMat);
-brace1.position.set(0, 0.22, -0.9);
-brace1.rotation.z = Math.PI / 2;
-scene.add(brace1);
-const brace2 = new THREE.Mesh(braceGeo, braceMat);
-brace2.position.set(0, 0.22, 0.9);
-brace2.rotation.z = Math.PI / 2;
-scene.add(brace2);
-
-/* ============== MODELLI PRODOTTI ============== */
-const productMeshes = [];
-const raycaster = new THREE.Raycaster();
-const mouse = new THREE.Vector2();
-
-function createProductMesh(p) {
-  let geo, mat;
-  const baseCol = new THREE.Color(p.color);
-
-  const matMain = new THREE.MeshStandardMaterial({
-    color: 0x1a1a1a,
-    emissive: p.color,
-    emissiveIntensity: 0.9,
-    roughness: 0.25,
-    metalness: 0.75
-  });
-  const matAccent = new THREE.MeshStandardMaterial({
-    color: p.color,
-    roughness: 0.2,
-    metalness: 0.85
-  });
-
-  const group = new THREE.Group();
-
-  switch (p.shape) {
-    case 'cable-tray': // vassoio portacavi: base bassa + bordo
-      // base
-      const trayBase = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 0.9), matMain);
-      trayBase.position.y = 0.09;
-      trayBase.castShadow = true; trayBase.receiveShadow = true;
-      group.add(trayBase);
-      // bordo anteriore
-      const trayFront = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.5, 0.08), matAccent);
-      trayFront.position.set(0, 0.36, -0.46);
-      trayFront.castShadow = true; trayFront.receiveShadow = true;
-      group.add(trayFront);
-      // bordo posteriore
-      const trayBack = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.5, 0.08), matAccent);
-      trayBack.position.set(0, 0.36, 0.46);
-      trayBack.castShadow = true; trayBack.receiveShadow = true;
-      group.add(trayBack);
-      // morsetto laterale
-      const clipL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.4, 0.3), matAccent);
-      clipL.position.set(-0.62, 0.32, 0);
-      clipL.castShadow = true; clipL.receiveShadow = true;
-      group.add(clipL);
-      const clipR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.4, 0.3), matAccent);
-      clipR.position.set(0.62, 0.32, 0);
-      clipR.castShadow = true; clipR.receiveShadow = true;
-      group.add(clipR);
-      break;
-
-    case 'cable-kit': // kit cavi: rotolo + fascette
-      const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.35, 24), matMain);
-      roll.rotation.x = Math.PI / 2;
-      roll.position.y = 0.175;
-      roll.castShadow = true; roll.receiveShadow = true;
-      group.add(roll);
-      // fascetta
-      const tie = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 8, 16), matAccent);
-      tie.rotation.x = Math.PI / 2;
-      tie.position.set(0, 0.175, 0);
-      group.add(tie);
-      // clip adesiva
-      const clip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.28), matAccent);
-      clip.position.set(0.5, 0.175, -0.5);
-      clip.castShadow = true; clip.receiveShadow = true;
-      group.add(clip);
-      break;
-
-    case 'organizer': // organizer: base circolare + scomparti alti
-      const baseOrg = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.18, 32), matMain);
-      baseOrg.position.y = 0.09;
-      baseOrg.castShadow = true; baseOrg.receiveShadow = true;
-      group.add(baseOrg);
-      // 3 scomparti alti
-      for (let i = 0; i < 3; i++) {
-        const ang = (i / 3) * Math.PI * 2;
-        const comp = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.7, 16), matAccent);
-        comp.position.set(Math.cos(ang) * 0.6, 0.44, Math.sin(ang) * 0.6);
-        comp.castShadow = true; comp.receiveShadow = true;
-        group.add(comp);
-      }
-      break;
-
-    case 'lamp': // lampada: base + stelo + paralume
-      const baseLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.25, 24), matMain);
-      baseLamp.position.y = 0.125;
-      baseLamp.castShadow = true; baseLamp.receiveShadow = true;
-      group.add(baseLamp);
-      // stelo
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.1, 16), matAccent);
-      stem.position.y = 0.8;
-      stem.castShadow = true; stem.receiveShadow = true;
-      group.add(stem);
-      // paralume
-      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.75, 0.55, 24), matMain);
-      shade.position.y = 1.45;
-      shade.castShadow = true; shade.receiveShadow = true;
-      group.add(shade);
-      // luce interna paralume
-      const lampLight = new THREE.PointLight(p.color, 1.2, 6);
-      lampLight.position.set(0, 1.45, 0);
-      group.add(lampLight);
-      break;
-  }
-
-  group.position.set(p.pos.x, p.pos.y, p.pos.z);
-  group.rotation.set(p.rot.x, p.rot.y, p.rot.z);
-  group.userData = { product: p, isProduct: true };
-  group.castShadow = true;
-  group.receiveShadow = true;
-  scene.add(group);
-  productMeshes.push(group);
-
-  // Etichetta sprite sopra prodotto
-  const canvas = document.createElement('canvas');
-  canvas.width = 512; canvas.height = 140;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#0b0b10';
-  ctx.fillRect(0, 0, 512, 140);
-  ctx.strokeStyle = baseCol.toString(16).padStart(6, '0');
-  ctx.lineWidth = 6;
-  ctx.strokeRect(4, 4, 504, 132);
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 44px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(p.title, 256, 70);
-  ctx.fillStyle = baseCol.toString(16).padStart(6, '0');
-  ctx.font = 'bold 34px sans-serif';
-  ctx.fillText(p.price, 256, 114);
-  const tex = new THREE.CanvasTexture(canvas);
-  const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
-  const sprite = new THREE.Sprite(spriteMat);
-  sprite.scale.set(5.2, 1.4, 1);
-  sprite.position.set(0, 1.5, 0);
-  group.add(sprite);
-
-  return group;
+try {
+  init();
+} catch (err) {
+  console.error('Errore inizializzazione vetrina:', err);
+  if (window.__vetrinaFatal) window.__vetrinaFatal(err);
 }
 
-products.forEach((p, i) => {
-  createProductMesh(p);
-});
+function init() {
+  /* ============== CONFIG PRODOTTI ============== */
+  const AFFILIATE_TAG = 'smartdesk01-21';
 
-/* ============== INTERAZIONE ============== */
-const card = document.getElementById('product-card');
-const cardImg = document.getElementById('card-img');
-const cardClose = document.getElementById('card-close');
-const cardKicker = document.getElementById('card-kicker');
-const cardTitle = document.getElementById('card-title');
-const cardPrice = document.getElementById('card-price');
-const cardStars = document.getElementById('card-stars');
-const cardReviews = document.getElementById('card-reviews');
-const cardDesc = document.getElementById('card-desc');
-const cardFeatures = document.getElementById('card-features');
-const cardBtn = document.getElementById('card-btn');
+  // surfaceY = faccia superiore del piano della scrivania
+  const SURFACE_Y = 0.775;
 
-function openCard(p) {
-  // Immagine Amazon con fallback
-  cardImg.src = `https://m.media-amazon.com/images/I/51${p.id.slice(0,4)}xx._AC_SX466_.jpg`;
-  cardImg.onerror = () => {
-    cardImg.style.display = 'none';
-    const header = cardImg.parentElement;
-    header.style.background = `linear-gradient(135deg, rgba(${ (p.color>>16 & 255) },${ (p.color>>8 & 255) },${ (p.color & 255) },0.18), #050508)`;
-    header.style.display = 'flex';
-    header.style.alignItems = 'center';
-    header.style.justifyContent = 'center';
-    header.innerHTML = `<div style="font-size:96px;color:#fff">${p.emoji}</div>` + header.querySelector('.card-close').outerHTML;
-    // Ricrea il bottone close dopo l'innerHTML
-    header.querySelector('.card-close').onclick = (e) => { e.stopPropagation(); closeCard(); };
-  };
-  cardKicker.textContent = p.kicker;
-  cardTitle.textContent = p.title;
-  cardPrice.textContent = p.price;
-  const fullStars = Math.round(p.rating);
-  cardStars.textContent = '★'.repeat(fullStars) + '☆'.repeat(5 - fullStars);
-  cardReviews.textContent = p.reviews;
-  cardDesc.textContent = p.desc;
-  cardFeatures.innerHTML = p.features.map(f => `<span>${f}</span>`).join('');
-  cardBtn.href = `https://www.amazon.it/dp/${p.asin}?tag=smartdesk01-21`;
-  cardBtn.target = '_blank';
-  cardBtn.rel = 'nofollow noopener';
-  card.classList.add('open');
+  const products = [
+    {
+      id: 'portacavi',
+      title: 'Portacavi sotto scrivania',
+      kicker: 'Senza forare, si fissa in un attimo',
+      price: '15,99 €',
+      asin: 'B0DPWNV1F9',
+      rating: 4.6,
+      reviews: '377 recensioni',
+      desc: 'Si fissa sotto il bordo della scrivania senza forare il legno. Mantiene cavi e alimentatori sollevati e ordinati, salvando spazio e proteggendo i cavi.',
+      features: ['Niente foratura', 'Adatto a bordi standard', 'Salva spazio'],
+      color: 0x00fff5,
+      shape: 'cable-tray',
+      emoji: '🔌',
+      scale: 0.85,
+      x: -1.15, z: 0.62,
+      labelY: 0.72
+    },
+    {
+      id: 'kit-cavi',
+      title: 'SOULWIT Kit gestione cavi',
+      kicker: 'Guaine, clip e fascette',
+      price: '19,95 €',
+      asin: 'B0928VJDZ3',
+      rating: 4.6,
+      reviews: '8.201 recensioni',
+      desc: 'Kit completo con guaine, clip adesive e fascette per gestire tutti i cavi di monitor, laptop e caricabatterie in un unico sistema ordinato.',
+      features: ['Kit completo', '8.201 recensioni', 'Multiuso'],
+      color: 0xffd400,
+      shape: 'cable-kit',
+      emoji: '🧩',
+      scale: 0.8,
+      x: 0.55, z: 0.72,
+      labelY: 0.76
+    },
+    {
+      id: 'organizer',
+      title: 'Marbrasse Organizer 360°',
+      kicker: 'Base girevole da tavolo',
+      price: '19,69 €',
+      asin: 'B0DBV6B4NR',
+      rating: 4.6,
+      reviews: '976 recensioni',
+      desc: 'Organizer da appoggio con rotazione a 360°. Ideale per penne, note, telefono e piccoli oggetti da tenere sempre a portata di mano.',
+      features: ['Rotazione 360°', 'Salvaspazio', 'Design moderno'],
+      color: 0xff6b35,
+      shape: 'organizer',
+      emoji: '🗄️',
+      scale: 0.62,
+      x: 1.42, z: -0.66,
+      labelY: 0.68
+    },
+    {
+      id: 'lampada',
+      title: 'Lampada da Scrivania LED 24W',
+      kicker: 'Luce per lavorare e studiare',
+      price: '45,00 €',
+      asin: 'B0FB99V6G5',
+      rating: 4.3,
+      reviews: '1.200 recensioni',
+      desc: 'Lampada LED con telecomando, 1500 Lumen, lunghezza 80 cm. Riduce l’affaticamento visivo durante lavoro, studio o lettura serale.',
+      features: ['24W LED', 'Telecomando', '1500 Lumen'],
+      color: 0x00ff88,
+      shape: 'lamp',
+      emoji: '💡',
+      scale: 0.85,
+      x: -1.45, z: -0.72,
+      labelY: 1.62
+    }
+  ];
+
+  const isMobile = Math.min(window.innerWidth, window.innerHeight) < 720 || window.innerWidth < 820;
+
+  /* ============== RENDERER / SCENA / CAMERA ============== */
+  const container = document.getElementById('canvas-container');
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b0b10);
+  scene.fog = new THREE.FogExp2(0x0b0b10, 0.032);
+
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+  // La posizione finale viene calcolata da fitCameraToProducts() dopo aver costruito la scena.
+  camera.position.set(0, 3.2, 8);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+  const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.75 : 2);
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  renderer.setClearColor(0x0b0b10, 1);
+  container.appendChild(renderer.domElement);
+
+  // Ambiente di riflessione procedurale (niente HDR esterno da scaricare)
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+
+  /* ============== LUCI ============== */
+  scene.add(new THREE.AmbientLight(0xffffff, 0.28));
+
+  const hemi = new THREE.HemisphereLight(0x9fd8ff, 0x1a1208, 0.35);
+  scene.add(hemi);
+
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+  dirLight.position.set(5, 9, 4.5);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.width = isMobile ? 1024 : 2048;
+  dirLight.shadow.mapSize.height = isMobile ? 1024 : 2048;
+  dirLight.shadow.camera.near = 1;
+  dirLight.shadow.camera.far = 22;
+  dirLight.shadow.camera.left = -5.5;
+  dirLight.shadow.camera.right = 5.5;
+  dirLight.shadow.camera.top = 5.5;
+  dirLight.shadow.camera.bottom = -5.5;
+  dirLight.shadow.bias = -0.0004;
+  dirLight.target.position.set(0, 0.6, 0);
+  scene.add(dirLight);
+  scene.add(dirLight.target);
+
+  const fillCyan = new THREE.PointLight(0x00fff5, 0.8, 18);
+  fillCyan.position.set(-4, 2.4, 3);
+  scene.add(fillCyan);
+
+  const fillGold = new THREE.PointLight(0xffd400, 0.55, 18);
+  fillGold.position.set(4, 1.6, -3.5);
+  scene.add(fillGold);
+
+  /* ============== PAVIMENTO ============== */
+  const FLOOR_Y = -0.2; // coincide con la base dei piedini della scrivania
+
+  const floorMat = new THREE.MeshStandardMaterial({
+    color: 0x07070c,
+    roughness: 0.18,
+    metalness: 0.85,
+    envMapIntensity: 0.5
+  });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = FLOOR_Y;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  const grid = new THREE.GridHelper(60, 60, 0x1c2230, 0x12151f);
+  grid.material.opacity = 0.4;
+  grid.material.transparent = true;
+  grid.position.y = FLOOR_Y + 0.002;
+  scene.add(grid);
+
+  /* ============== SCRIVANIA ============== */
+  const desk = new THREE.Group();
+  scene.add(desk);
+
+  const woodMat = new THREE.MeshStandardMaterial({
+    color: 0x6b4a3a,
+    roughness: 0.42,
+    metalness: 0.08,
+    emissive: 0x241408,
+    emissiveIntensity: 0.18,
+    envMapIntensity: 0.45
+  });
+  const woodDarkMat = new THREE.MeshStandardMaterial({
+    color: 0x43302a,
+    roughness: 0.5,
+    metalness: 0.06,
+    envMapIntensity: 0.4
+  });
+  const metalMat = new THREE.MeshStandardMaterial({
+    color: 0x23242b,
+    roughness: 0.28,
+    metalness: 0.85,
+    envMapIntensity: 0.8
+  });
+
+  // Piano: centro y 0.6, spessore 0.35 -> superficie a 0.775
+  const top = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.35, 2.8), woodMat);
+  top.position.y = 0.6;
+  top.castShadow = true;
+  top.receiveShadow = true;
+  desk.add(top);
+
+  // Grembiule sotto il piano
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(4.05, 0.22, 2.45), woodDarkMat);
+  apron.position.y = 0.31;
+  apron.castShadow = true;
+  apron.receiveShadow = true;
+  desk.add(apron);
+
+  // Gambe: da FLOOR_Y (-0.2) a 0.43
+  const legGeo = new THREE.CylinderGeometry(0.085, 0.1, 0.63, 14);
+  const footGeo = new THREE.CylinderGeometry(0.15, 0.13, 0.045, 18);
+  [
+    { x: -1.95, z: -1.15 }, { x: 1.95, z: -1.15 },
+    { x: -1.95, z: 1.15 },  { x: 1.95, z: 1.15 }
+  ].forEach(({ x, z }) => {
+    const leg = new THREE.Mesh(legGeo, metalMat);
+    leg.position.set(x, 0.115, z);
+    leg.castShadow = true;
+    leg.receiveShadow = true;
+    desk.add(leg);
+
+    const foot = new THREE.Mesh(footGeo, metalMat);
+    foot.position.set(x, FLOOR_Y + 0.022, z);
+    foot.castShadow = true;
+    foot.receiveShadow = true;
+    desk.add(foot);
+  });
+
+  // Traverse laterali (lungo Z) e posteriore (lungo X), senza rotazioni errate
+  const sideBraceGeo = new THREE.BoxGeometry(0.06, 0.06, 2.3);
+  [-1.95, 1.95].forEach(x => {
+    const b = new THREE.Mesh(sideBraceGeo, metalMat);
+    b.position.set(x, 0.02, 0);
+    b.castShadow = true;
+    desk.add(b);
+  });
+  const backBrace = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.06, 0.06), metalMat);
+  backBrace.position.set(0, 0.08, -1.15);
+  backBrace.castShadow = true;
+  desk.add(backBrace);
+
+  /* ============== ORBIT CONTROLS ============== */
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 1.05, 0);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.07;
+  controls.rotateSpeed = 0.65;
+  controls.zoomSpeed = 0.85;
+  controls.minDistance = 3.2;
+  controls.maxDistance = isMobile ? 20 : 15;
+  controls.minPolarAngle = 0.15;
+  controls.maxPolarAngle = Math.PI / 2 - 0.06;
+  controls.enablePan = false;
   controls.autoRotate = false;
-}
+  controls.update();
 
-function closeCard() {
-  card.classList.remove('open');
-}
+  /* ============== MODELLI PRODOTTI ============== */
+  const productGroups = [];
 
-cardClose.addEventListener('click', (e) => { e.stopPropagation(); closeCard(); });
-card.addEventListener('click', (e) => { if (e.target === card) closeCard(); });
+  function makeProduct(p) {
+    const matMain = new THREE.MeshStandardMaterial({
+      color: 0x23252f,
+      emissive: p.color,
+      emissiveIntensity: 0.16,
+      roughness: 0.38,
+      metalness: 0.55,
+      envMapIntensity: 0.7
+    });
+    const matAccent = new THREE.MeshStandardMaterial({
+      color: p.color,
+      emissive: p.color,
+      emissiveIntensity: 0.22,
+      roughness: 0.28,
+      metalness: 0.6,
+      envMapIntensity: 0.9
+    });
 
-window.addEventListener('mousedown', (e) => {
-  if (e.target.closest('#product-card')) return;
-  mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-  mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-  raycaster.setFromCamera(mouse, camera);
-  const intersects = raycaster.intersectObjects(productMeshes, true);
-  if (intersects.length > 0) {
-    // Trova il gruppo genitore
-    let obj = intersects[0].object;
-    while (obj && !obj.userData.isProduct) obj = obj.parent;
-    if (obj && obj.userData.product) openCard(obj.userData.product);
+    const group = new THREE.Group();
+
+    const add = (mesh, x = 0, y = 0, z = 0) => {
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+      return mesh;
+    };
+
+    switch (p.shape) {
+      case 'cable-tray': {
+        // Cestello portacavi aperto: base + montanti + ringhiere, cavi a vista
+        add(new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.08, 0.8), matMain), 0, 0.04, 0);
+        const postGeo = new THREE.BoxGeometry(0.06, 0.34, 0.06);
+        [[-0.62, -0.37], [0.62, -0.37], [-0.62, 0.37], [0.62, 0.37]].forEach(([x, z]) =>
+          add(new THREE.Mesh(postGeo, matAccent), x, 0.22, z)
+        );
+        // ringhiere superiori e intermedie
+        const railFB = new THREE.BoxGeometry(1.32, 0.055, 0.055);
+        const railSide = new THREE.BoxGeometry(0.055, 0.055, 0.78);
+        [-0.37, 0.37].forEach(z => {
+          add(new THREE.Mesh(railFB, matAccent), 0, 0.38, z);
+          add(new THREE.Mesh(railFB, matAccent), 0, 0.22, z);
+        });
+        [-0.62, 0.62].forEach(x => {
+          add(new THREE.Mesh(railSide, matAccent), x, 0.38, 0);
+        });
+        // morsetti di fissaggio al bordo scrivania
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.24), matAccent), -0.62, 0.2, 0.46);
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.24), matAccent), 0.62, 0.2, 0.46);
+        // tre cavi colorati dentro il cestello
+        [0x00fff5, 0xffd400, 0xff6b35].forEach((c, i) => {
+          const cable = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.04, 0.04, 1.02, 12),
+            new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.15, emissive: c, emissiveIntensity: 0.12 })
+          );
+          cable.rotation.z = Math.PI / 2;
+          add(cable, 0, 0.13 + i * 0.07, -0.2 + i * 0.2);
+        });
+        break;
+      }
+
+      case 'cable-kit': {
+        // Matassa di cavi: tre spire piatte + fascetta, clip e guaina
+        const cableDark = new THREE.MeshStandardMaterial({ color: 0x14151c, roughness: 0.55, metalness: 0.2 });
+        [0.46, 0.36, 0.26].forEach((r, i) => {
+          const coil = new THREE.Mesh(new THREE.TorusGeometry(r, 0.065, 12, 40), i === 1 ? matMain : cableDark);
+          coil.rotation.x = Math.PI / 2;
+          add(coil, 0, 0.09 + i * 0.012, 0);
+        });
+        // fascetta gialla attorno alla matassa
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.92), matAccent);
+        add(strap, 0, 0.12, 0);
+        // clip adesiva
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.3), matAccent), 0.55, 0.06, -0.42);
+        // spezzone di guaina
+        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.7, 18), matMain);
+        sleeve.rotation.z = Math.PI / 2;
+        add(sleeve, -0.35, 0.09, 0.5);
+        // due fascette sciolte
+        for (let i = 0; i < 2; i++) {
+          const tie = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.035, 0.06), matAccent);
+          tie.rotation.y = 0.5 - i * 0.9;
+          add(tie, 0.35 + i * 0.12, 0.03, 0.55 - i * 0.18);
+        }
+        break;
+      }
+
+      case 'organizer': {
+        add(new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.18, 36), matMain), 0, 0.09, 0);
+        for (let i = 0; i < 3; i++) {
+          const ang = (i / 3) * Math.PI * 2 + 0.4;
+          add(
+            new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.7, 20), matAccent),
+            Math.cos(ang) * 0.6, 0.44, Math.sin(ang) * 0.6
+          );
+        }
+        // penne nei scomparti
+        const penColors = [0x00fff5, 0xffd400, 0xff6b35, 0xffffff];
+        for (let i = 0; i < 4; i++) {
+          const ang = (i / 4) * Math.PI * 2 + 0.9;
+          const pen = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.035, 0.035, 0.85, 10),
+            new THREE.MeshStandardMaterial({ color: penColors[i], roughness: 0.35, metalness: 0.4 })
+          );
+          pen.rotation.z = (i % 2 ? 0.12 : -0.1);
+          add(pen, Math.cos(ang) * 0.6, 0.85, Math.sin(ang) * 0.6);
+        }
+        break;
+      }
+
+      case 'lamp': {
+        add(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.55, 0.22, 28), matMain), 0, 0.11, 0);
+        add(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.15, 16), matAccent), 0, 0.78, 0);
+        const shadeMat = new THREE.MeshStandardMaterial({
+          color: 0x16241e,
+          emissive: p.color,
+          emissiveIntensity: 0.22,
+          roughness: 0.4,
+          metalness: 0.4,
+          side: THREE.DoubleSide,
+          envMapIntensity: 0.6
+        });
+        add(new THREE.Mesh(new THREE.ConeGeometry(0.72, 0.55, 28, 1, true), shadeMat), 0, 1.42, 0);
+        const bulb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.13, 20, 16),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: p.color, emissiveIntensity: 2.4 })
+        );
+        add(bulb, 0, 1.28, 0);
+        const lampLight = new THREE.PointLight(p.color, 1.6, 6, 1.6);
+        lampLight.position.set(0, 1.25, 0);
+        group.add(lampLight);
+        break;
+      }
+    }
+
+    // Area di selezione invisibile e generosa (utile al tocco su mobile e
+    // per i modelli con parti sparse: il centro del bounding box può essere vuoto)
+    const hitSizes = {
+      'cable-tray': [1.75, 0.9, 1.2, 0.42],
+      'cable-kit': [1.55, 0.95, 1.4, 0.46],
+      'organizer': [1.9, 1.6, 1.9, 0.8],
+      'lamp': [1.3, 2.1, 1.3, 1.05]
+    };
+    const [hw, hh, hd, hy] = hitSizes[p.shape];
+    const hitArea = new THREE.Mesh(
+      new THREE.BoxGeometry(hw, hh, hd),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    hitArea.position.y = hy;
+    hitArea.userData.isHitArea = true;
+    hitArea.castShadow = false;
+    hitArea.receiveShadow = false;
+    group.add(hitArea);
+
+    group.scale.setScalar(p.scale);
+    group.position.set(p.x, SURFACE_Y, p.z);
+    group.userData = { product: p, isProduct: true };
+    scene.add(group);
+    productGroups.push(group);
+    return group;
   }
-}, false);
 
-window.addEventListener('touchstart', (e) => {
-  if (e.target.closest('#product-card')) return;
-  const touch = e.touches[0];
-  mouse.x = (touch.clientX / window.innerWidth) * 2 - 1;
-  mouse.y = -(touch.clientY / window.innerHeight) * 2 + 1;
-  raycaster.setFromCamera(mouse, camera);
-  const intersects = raycaster.intersectObjects(productMeshes, true);
-  if (intersects.length > 0) {
-    let obj = intersects[0].object;
-    while (obj && !obj.userData.isProduct) obj = obj.parent;
-    if (obj && obj.userData.product) openCard(obj.userData.product);
+  products.forEach(makeProduct);
+
+  /* ============== LAYOUT RESPONSIVE + FIT CAMERA ============== */
+  let userMovedCamera = false;
+  controls.addEventListener('start', () => { userMovedCamera = true; });
+
+  // Sui telefoni verticali i 4 prodotti passano dalla fila orizzontale alla griglia 2x2.
+  const COMPACT_LAYOUT = {
+    'lampada':   { x: -1.02, z: -0.78 },
+    'organizer': { x:  1.02, z: -0.78 },
+    'portacavi': { x: -1.02, z:  0.82 },
+    'kit-cavi':  { x:  1.02, z:  0.82 }
+  };
+
+  function applyResponsiveLayout() {
+    const compact = camera.aspect < 0.85;
+    productGroups.forEach((group, i) => {
+      const pos = compact ? COMPACT_LAYOUT[products[i].id] : { x: products[i].x, z: products[i].z };
+      group.position.x = pos.x;
+      group.position.z = pos.z;
+    });
   }
-}, { passive: false });
+  applyResponsiveLayout();
 
-/* Etichette 2D sempre visibili */
-const labels = {};
-function createLabel(p) {
-  const el = document.createElement('div');
-  el.id = 'label-' + p.id;
-  el.className = 'label';
-  el.innerHTML = `<strong>${p.emoji} ${p.title}</strong><br>${p.price}`;
-  document.body.appendChild(el);
-  return el;
-}
-products.forEach(p => { labels[p.id] = createLabel(p); });
+  // Inquadra i prodotti (non l'intera scrivania: i bordi del tavolo possono
+  // uscire dall'inquadratura su mobile) con margine per le etichette HTML.
+  function fitCameraToProducts() {
+    scene.updateMatrixWorld(true); // fondamentale: le posizioni dei gruppi sono appena cambiate
+    const compact = camera.aspect < 0.85;
+    const box = new THREE.Box3();
+    // Su schermi larghi includiamo anche la scrivania nell'inquadratura;
+    // sul telefono la griglia prodotti viene inquadrata più stretta.
+    if (!compact) box.expandByObject(desk);
+    productGroups.forEach(g => g.traverse(o => {
+      if (o.isMesh && !o.userData.isHitArea && o.geometry) box.expandByObject(o);
+    }));
+    // Spazio extra in alto per le etichette HTML e piccolo margine sotto
+    box.max.y += 0.72;
+    box.min.y -= 0.08;
 
-function updateLabels() {
-  productMeshes.forEach((mesh, i) => {
-    const p = products[i];
-    const vector = new THREE.Vector3();
-    vector.setFromMatrixPosition(mesh.matrixWorld);
-    vector.project(camera);
-    const x = (vector.x * 0.5 + 0.5) * window.innerWidth;
-    const y = (-(vector.y * 0.5) + 0.5) * window.innerHeight;
-    const el = labels[p.id];
-    if (vector.z < 1 && vector.z > -1) {
-      el.style.left = x + 'px';
-      el.style.top = y + 'px';
-      el.classList.add('show');
-    } else {
-      el.classList.remove('show');
+    const center = box.getCenter(new THREE.Vector3());
+    const target = new THREE.Vector3(0, THREE.MathUtils.clamp(center.y, 1.05, 1.45), 0);
+
+    // Leggera angolazione 3/4 su tablet; quasi frontale su telefono (griglia) e desktop.
+    const aspect = camera.aspect;
+    const azimuth = aspect < 0.85 ? 0.16 : aspect < 1.2 ? 0.34 : 0.1;
+    const elevation = 0.4; // radianti sopra l'orizzonte (~23°)
+    const cosE = Math.cos(elevation), sinE = Math.sin(elevation);
+    const dir = new THREE.Vector3(Math.sin(azimuth) * cosE, sinE, Math.cos(azimuth) * cosE);
+    const worldUp = new THREE.Vector3(0, 1, 0);
+    const rightCam = new THREE.Vector3().crossVectors(worldUp, dir).normalize();
+    const upCam = new THREE.Vector3().crossVectors(dir, rightCam).normalize();
+
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    const tanH = tanV * aspect;
+    const PAD = 1.12; // margine attorno al contenuto
+
+    let distance = 4;
+    const corner = new THREE.Vector3();
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+      corner.set(
+        sx > 0 ? box.max.x : box.min.x,
+        sy > 0 ? box.max.y : box.min.y,
+        sz > 0 ? box.max.z : box.min.z
+      );
+      const v = corner.clone().sub(target);
+      const along = v.dot(dir);
+      const needV = Math.abs(v.dot(upCam)) / (tanV * PAD);
+      const needH = Math.abs(v.dot(rightCam)) / (tanH * PAD);
+      distance = Math.max(distance, along + Math.max(needV, needH));
+    }
+
+    camera.position.copy(target).addScaledVector(dir, distance);
+    controls.target.copy(target);
+    controls.minDistance = Math.max(3, distance * 0.42);
+    controls.maxDistance = Math.max(15, distance * 2.1);
+    controls.update();
+  }
+  fitCameraToProducts();
+
+  // Riduce l'intensità dell'ambiente sui materiali che non la gestiscono bene
+  scene.traverse(obj => {
+    if (obj.isMesh && obj.material) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach(m => {
+        if (m && 'envMapIntensity' in m && m.envMapIntensity === 1) m.envMapIntensity = 0.6;
+      });
     }
   });
-}
 
-/* ============== ANIMAZIONE ============== */
-let time = 0;
-
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
-
-function animate() {
-  requestAnimationFrame(animate);
-  time += 0.01;
-
-  // Rotazione lenta dei prodotti sulla scrivania
-  productMeshes.forEach((mesh, i) => {
-    mesh.rotation.y += 0.008 + i * 0.002;
-    mesh.position.y = products[i].pos.y + Math.sin(time * 1.2 + i) * 0.06;
+  /* ============== LABEL HTML ============== */
+  const labels = {};
+  products.forEach(p => {
+    const el = document.createElement('div');
+    el.id = 'label-' + p.id;
+    el.className = 'label';
+    el.innerHTML = `<span>${p.emoji} ${p.title}</span><small>${p.price}</small>`;
+    document.body.appendChild(el);
+    labels[p.id] = el;
   });
 
-  controls.update();
-  updateLabels();
-  renderer.render(scene, camera);
+  const proj = new THREE.Vector3();
+  const LABEL_GAP = 12;
+  const LABEL_TOP_MIN = 62;    // sotto l'header
+  const LABEL_BOTTOM_MARGIN = 118; // sopra hint + informativa
+
+  function updateLabels() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const cyMin = LABEL_TOP_MIN + 24;
+    const cyMax = h - LABEL_BOTTOM_MARGIN - 24;
+
+    // 1) Proietta le ancore e leggi le dimensioni (solo letture dal DOM)
+    const items = [];
+    productGroups.forEach((group, i) => {
+      const p = products[i];
+      const el = labels[p.id];
+      proj.set(group.position.x, SURFACE_Y + p.labelY, group.position.z);
+      proj.project(camera);
+      if (proj.z >= 1 || proj.z <= -1) {
+        el.classList.remove('show');
+        return;
+      }
+      el.classList.add('show');
+      const lw = el.offsetWidth || 160;
+      const lh = el.offsetHeight || 48;
+      const ax = (proj.x * 0.5 + 0.5) * w;
+      const ay = (-proj.y * 0.5 + 0.5) * h;
+      items.push({
+        el, lw, lh,
+        cx: Math.min(Math.max(ax, lw / 2 + 8), w - lw / 2 - 8),
+        cy: ay - 14 - lh / 2
+      });
+    });
+
+    // 2) Separazione verticale delle etichette che si sovrappongono
+    for (let pass = 0; pass < 10; pass++) {
+      let changed = false;
+      for (let i = 0; i < items.length; i++) {
+        for (let j = i + 1; j < items.length; j++) {
+          const a = items[i], b = items[j];
+          const overlapX = Math.abs(a.cx - b.cx) < (a.lw + b.lw) / 2 + LABEL_GAP;
+          const minY = (a.lh + b.lh) / 2 + LABEL_GAP;
+          const dy = a.cy - b.cy;
+          if (overlapX && Math.abs(dy) < minY) {
+            // L'etichetta più in alto sale, quella più in basso scende
+            const upper = dy <= 0 ? a : b;
+            const lower = upper === a ? b : a;
+            const push = (minY - Math.abs(dy)) / 2 + 0.5;
+            upper.cy -= push;
+            lower.cy += push;
+            changed = true;
+          }
+        }
+      }
+      if (!changed) break;
+    }
+
+    // 3) Applica con clamp ai bordi (scrive sul DOM solo ora)
+    for (const it of items) {
+      it.cy = Math.min(Math.max(it.cy, cyMin), Math.max(cyMin, cyMax));
+      it.el.style.left = it.cx + 'px';
+      it.el.style.top = (it.cy + it.lh / 2) + 'px';
+    }
+  }
+
+  /* ============== CARD PRODOTTO ============== */
+  const card = document.getElementById('product-card');
+  const backdrop = document.getElementById('backdrop');
+  const cardClose = document.getElementById('card-close');
+  const cardVisual = document.getElementById('card-visual');
+  const cardEmoji = document.getElementById('card-emoji');
+  const cardKicker = document.getElementById('card-kicker');
+  const cardTitle = document.getElementById('card-title');
+  const cardPrice = document.getElementById('card-price');
+  const cardStars = document.getElementById('card-stars');
+  const cardReviews = document.getElementById('card-reviews');
+  const cardDesc = document.getElementById('card-desc');
+  const cardFeatures = document.getElementById('card-features');
+  const cardBtn = document.getElementById('card-btn');
+
+  let activeProduct = null;
+
+  function amazonUrl(p) {
+    return `https://www.amazon.it/dp/${p.asin}?tag=${AFFILIATE_TAG}`;
+  }
+
+  function openCard(p) {
+    activeProduct = p;
+    const hex = '#' + new THREE.Color(p.color).getHexString();
+    cardVisual.style.background =
+      `radial-gradient(circle at 50% 38%, ${hex}55 0%, ${hex}14 42%, #050508 78%)`;
+    cardEmoji.textContent = p.emoji;
+    cardKicker.textContent = p.kicker;
+    cardTitle.textContent = p.title;
+    cardPrice.textContent = p.price;
+    const fullStars = Math.round(p.rating);
+    cardStars.textContent = '★'.repeat(fullStars) + '☆'.repeat(5 - fullStars);
+    cardReviews.textContent = `${p.rating.toFixed(1).replace('.', ',')} · ${p.reviews}`;
+    cardDesc.textContent = p.desc;
+    cardFeatures.innerHTML = p.features.map(f => `<span>${f}</span>`).join('');
+    cardBtn.href = amazonUrl(p);
+    card.classList.add('open');
+    card.setAttribute('aria-hidden', 'false');
+    backdrop.classList.add('open');
+  }
+
+  function closeCard() {
+    activeProduct = null;
+    card.classList.remove('open');
+    card.setAttribute('aria-hidden', 'true');
+    backdrop.classList.remove('open');
+  }
+
+  cardClose.addEventListener('click', e => { e.stopPropagation(); closeCard(); });
+  backdrop.addEventListener('click', closeCard);
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && activeProduct) closeCard();
+  });
+
+  /* ============== PICKING: TAP vs DRAG ============== */
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let pointerDown = null;
+
+  function pickAt(clientX, clientY) {
+    pointer.x = (clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(productGroups, true);
+    if (!hits.length) return null;
+    let obj = hits[0].object;
+    while (obj && !obj.userData.isProduct) obj = obj.parent;
+    return obj ? obj.userData.product : null;
+  }
+
+  renderer.domElement.addEventListener('pointerdown', e => {
+    pointerDown = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+  });
+
+  window.addEventListener('pointerup', e => {
+    if (!pointerDown || e.pointerId !== pointerDown.id) return;
+    const moved = Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y);
+    const elapsed = performance.now() - pointerDown.t;
+    pointerDown = null;
+    if (activeProduct) return; // con la modale aperta ci pensa il backdrop
+    if (moved > 8 || elapsed > 700) return; // era una rotazione / drag
+    const p = pickAt(e.clientX, e.clientY);
+    if (p) openCard(p);
+  });
+
+  // Cursore pointer in hover (solo mouse)
+  let hoverQueued = false;
+  renderer.domElement.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || activeProduct || pointerDown) return;
+    if (hoverQueued) return;
+    hoverQueued = true;
+    requestAnimationFrame(() => {
+      hoverQueued = false;
+      const p = pickAt(e.clientX, e.clientY);
+      renderer.domElement.style.cursor = p ? 'pointer' : 'grab';
+    });
+  });
+
+  /* ============== POST-PROCESSING (BLOOM) ============== */
+  const composer = new EffectComposer(renderer);
+  composer.setPixelRatio(dpr);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  composer.addPass(new RenderPass(scene, camera));
+
+  const bloom = new UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    0.42,  // strength
+    0.5,   // radius
+    0.82   // threshold: fioriscono solo luci ed emissivi più intensi
+  );
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+
+  /* ============== RESIZE ============== */
+  window.addEventListener('resize', () => {
+    const w = window.innerWidth, h = window.innerHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+    composer.setSize(w, h);
+    // Ricomponi layout e inquadratura solo se l'utente non ha ancora interagito
+    // (es. rotazione telefono); dopo l'interazione rispettiamo la sua vista.
+    if (!userMovedCamera) {
+      applyResponsiveLayout();
+      fitCameraToProducts();
+    }
+  });
+
+  /* ============== LOOP ============== */
+  const clock = new THREE.Clock();
+  let firstFrame = true;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+
+    // Rotazione lenta dei prodotti, in pausa mentre la scheda è aperta
+    if (!activeProduct) {
+      productGroups.forEach((group, i) => {
+        group.rotation.y += (0.0026 + i * 0.0007) * (dt * 60);
+      });
+    }
+
+    controls.update();
+    updateLabels();
+    composer.render();
+
+    if (firstFrame) {
+      firstFrame = false;
+      window.__vetrinaReady = true;
+      const loader = document.getElementById('loader');
+      if (loader) {
+        loader.classList.add('hide');
+        setTimeout(() => loader.remove(), 650);
+      }
+    }
+  }
+  animate();
+
+  // Hook utili per test / debug da console
+  window.__vetrina = {
+    THREE,
+    products,
+    groups: productGroups,
+    camera,
+    controls,
+    openCard,
+    closeCard,
+    pickAt,
+    SURFACE_Y,
+    screenCenter(index) {
+      const box = new THREE.Box3().setFromObject(productGroups[index]);
+      const c = box.getCenter(new THREE.Vector3());
+      c.project(camera);
+      return {
+        x: Math.round((c.x * 0.5 + 0.5) * window.innerWidth),
+        y: Math.round((-c.y * 0.5 + 0.5) * window.innerHeight)
+      };
+    }
+  };
 }
-
-animate();
-
-window.addEventListener('load', () => {
-  const loader = document.getElementById('loader');
-  loader.style.opacity = '0';
-  setTimeout(() => loader.remove(), 600);
-});
 </script>
 </body>
 </html>
