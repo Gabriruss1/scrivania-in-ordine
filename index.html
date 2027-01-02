@@ -30,8 +30,8 @@
 
   :root {
     --bg: #0b0b10;
-    --accent: #00fff5;
-    --gold: #ffd400;
+    --accent: #d3a94f;
+    --gold: #d9b45b;
     --card: rgba(18, 18, 26, 0.96);
     --text: #e8e8f0;
     --muted: #8a8ea0;
@@ -94,29 +94,44 @@
     text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95), 0 0 14px rgba(7, 11, 20, 0.85);
   }
 
-  /* Etichette prodotto sempre visibili */
+  /* Hotspot prodotto: puntino numerato discreto. Titolo e prezzo compaiono
+     al passaggio del mouse (desktop); il click apre direttamente la card. */
   .label {
     position: absolute;
-    padding: 6px 14px;
-    background: rgba(12, 12, 18, 0.92);
-    border: 2px solid rgba(255, 212, 0, 0.45);
-    border-radius: 14px;
-    color: #fff;
-    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    background: rgba(14, 14, 18, 0.85);
+    border: 1.5px solid rgba(217, 180, 91, 0.8);
+    border-radius: 50%;
+    color: #f0e6cf;
+    font-size: 0.85rem;
     font-weight: 800;
-    line-height: 1.35;
+    line-height: 1;
     text-align: center;
-    pointer-events: none;
+    pointer-events: auto;
+    cursor: pointer;
     white-space: nowrap;
     transform: translate(-50%, -100%);
-    box-shadow: 0 0 18px rgba(255, 212, 0, 0.22);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
     backdrop-filter: blur(6px);
     opacity: 0;
-    transition: opacity 0.25s;
+    transition: opacity 0.25s, width 0.18s, padding 0.18s, border-radius 0.18s;
     z-index: 25;
     will-change: left, top;
   }
-  .label small { display: block; color: var(--accent); font-size: 0.72rem; font-weight: 900; margin-top: 1px; }
+  .label .label-title { display: none; }
+  .label small { display: none; color: var(--gold); font-size: 0.72rem; font-weight: 900; }
+  .label:hover {
+    width: auto;
+    padding: 7px 13px;
+    border-radius: 999px;
+  }
+  .label:hover .label-title { display: inline; margin-right: 7px; font-size: 0.74rem; }
+  .label:hover small { display: inline; }
   .label.show { opacity: 1; }
 
   /* Backdrop modale */
@@ -500,11 +515,11 @@ function init() {
       reviews: '377 recensioni',
       desc: 'Si fissa sotto il bordo della scrivania senza forare il legno. Mantiene cavi e alimentatori sollevati e ordinati, salvando spazio e proteggendo i cavi.',
       features: ['Niente foratura', 'Adatto a bordi standard', 'Salva spazio'],
-      color: 0x00fff5,
+      color: 0x8fa8a0,
       shape: 'cable-tray',
       emoji: '🔌',
       scale: 0.85,
-      x: -1.15, z: 0.62,
+      x: -1.15, z: 0.42,
       labelY: 0.72
     },
     {
@@ -517,11 +532,11 @@ function init() {
       reviews: '8.201 recensioni',
       desc: 'Kit completo con guaine, clip adesive e fascette per gestire tutti i cavi di monitor, laptop e caricabatterie in un unico sistema ordinato.',
       features: ['Kit completo', '8.201 recensioni', 'Multiuso'],
-      color: 0xffd400,
+      color: 0xc8a15c,
       shape: 'cable-kit',
       emoji: '🧩',
       scale: 0.8,
-      x: 0.55, z: 0.72,
+      x: 0.55, z: 0.48,
       labelY: 0.76
     },
     {
@@ -534,7 +549,7 @@ function init() {
       reviews: '976 recensioni',
       desc: 'Organizer da appoggio con rotazione a 360°. Ideale per penne, note, telefono e piccoli oggetti da tenere sempre a portata di mano.',
       features: ['Rotazione 360°', 'Salvaspazio', 'Design moderno'],
-      color: 0xff6b35,
+      color: 0xb27a56,
       shape: 'organizer',
       emoji: '🗄️',
       scale: 0.62,
@@ -551,12 +566,12 @@ function init() {
       reviews: '1.200 recensioni',
       desc: 'Lampada LED con telecomando, 1500 Lumen, lunghezza 80 cm. Riduce l’affaticamento visivo durante lavoro, studio o lettura serale.',
       features: ['24W LED', 'Telecomando', '1500 Lumen'],
-      color: 0x00ff88,
+      color: 0xe8d9a8,
       shape: 'lamp',
       emoji: '💡',
       scale: 0.85,
-      x: -1.45, z: -0.72,
-      labelY: 1.62
+      x: -1.75, z: -0.58,
+      labelY: 1.28
     }
   ];
 
@@ -585,7 +600,7 @@ function init() {
   // passaggio del composer: risparmia un rendering completo delle shadow map.
   renderer.shadowMap.autoUpdate = false;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
+  renderer.toneMappingExposure = 1.05;
   renderer.setClearColor(0x070b14, 1);
   container.appendChild(renderer.domElement);
 
@@ -595,13 +610,13 @@ function init() {
   pmrem.dispose();
 
   /* ============== LUCI ============== */
-  scene.add(new THREE.AmbientLight(0xfff0dc, 0.2));
+  scene.add(new THREE.AmbientLight(0xfff0dc, 0.12));
 
-  const hemi = new THREE.HemisphereLight(0x8fb4ff, 0x2a1b10, 0.5);
+  const hemi = new THREE.HemisphereLight(0x8fb4ff, 0x2a1b10, 0.35);
   scene.add(hemi);
 
   // Luce calda principale della stanza (fronte-alto)
-  const dirLight = new THREE.DirectionalLight(0xfff1de, 1.12);
+  const dirLight = new THREE.DirectionalLight(0xfff1de, 0.85);
   dirLight.position.set(-2.6, 8.5, 6.6);
   dirLight.castShadow = true;
   dirLight.shadow.mapSize.width = isMobile ? 1024 : 2048;
@@ -630,6 +645,14 @@ function init() {
   const fairyPoint = new THREE.PointLight(0xffb673, 5.5, 10, 2);
   fairyPoint.position.set(0, 4.0, -1.4);
   scene.add(fairyPoint);
+
+  // Faretto caldo sulla scrivania: crea il "fiume di luce" centrale e separa
+  // i prodotti dallo sfondo (prima la luce era uniforme e piatta).
+  const deskSpot = new THREE.SpotLight(0xffd9a3, 42, 16, 0.52, 0.9, 1.8);
+  deskSpot.position.set(-1.6, 5.4, 2.4);
+  deskSpot.target.position.set(0.1, SURFACE_Y, -0.1);
+  scene.add(deskSpot);
+  scene.add(deskSpot.target);
 
   /* ============== TEXTURE PROCEDURALI ============== */
   // Tutte le texture sono generate su canvas: nessun file esterno da scaricare.
@@ -854,16 +877,17 @@ function init() {
     envMapIntensity: 0.8
   });
 
-  // Piano: centro y 0.6, spessore 0.35 -> superficie a 0.775
-  const top = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.35, 2.8), woodMat);
-  top.position.y = 0.6;
+  // Piano: spessore realistico 0.14, centro y 0.705 -> superficie a 0.775.
+  // Profondità ridotta da 2.8 a 2.0 (proporzione credibile rispetto alla larghezza).
+  const top = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.14, 2.0), woodMat);
+  top.position.y = 0.705;
   top.castShadow = true;
   top.receiveShadow = true;
   desk.add(top);
 
   // Grembiule sotto il piano
-  const apron = new THREE.Mesh(new THREE.BoxGeometry(4.05, 0.22, 2.45), woodDarkMat);
-  apron.position.y = 0.31;
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(4.05, 0.18, 1.7), woodDarkMat);
+  apron.position.y = 0.545;
   apron.castShadow = true;
   apron.receiveShadow = true;
   desk.add(apron);
@@ -872,8 +896,8 @@ function init() {
   const legGeo = new THREE.CylinderGeometry(0.085, 0.1, 0.63, 14);
   const footGeo = new THREE.CylinderGeometry(0.15, 0.13, 0.045, 18);
   [
-    { x: -1.95, z: -1.15 }, { x: 1.95, z: -1.15 },
-    { x: -1.95, z: 1.15 },  { x: 1.95, z: 1.15 }
+    { x: -1.95, z: -0.82 }, { x: 1.95, z: -0.82 },
+    { x: -1.95, z: 0.82 },  { x: 1.95, z: 0.82 }
   ].forEach(({ x, z }) => {
     const leg = new THREE.Mesh(legGeo, metalMat);
     leg.position.set(x, 0.115, z);
@@ -889,7 +913,7 @@ function init() {
   });
 
   // Traverse laterali (lungo Z) e posteriore (lungo X), senza rotazioni errate
-  const sideBraceGeo = new THREE.BoxGeometry(0.06, 0.06, 2.3);
+  const sideBraceGeo = new THREE.BoxGeometry(0.06, 0.06, 1.64);
   [-1.95, 1.95].forEach(x => {
     const b = new THREE.Mesh(sideBraceGeo, metalMat);
     b.position.set(x, 0.02, 0);
@@ -897,7 +921,7 @@ function init() {
     desk.add(b);
   });
   const backBrace = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.06, 0.06), metalMat);
-  backBrace.position.set(0, 0.08, -1.15);
+  backBrace.position.set(0, 0.08, -0.82);
   backBrace.castShadow = true;
   desk.add(backBrace);
 
@@ -1216,8 +1240,8 @@ function init() {
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a4630, roughness: 0.85, metalness: 0.02, envMapIntensity: 0.2 });
   addCyl(plant, 0.045, 0.07, 1.35, 10, trunkMat, 0, 1.25, 0);
   const plantLeafGeo = new THREE.SphereGeometry(0.5, 14, 10);
-  const plantLeafMats = [0x1f7a4d, 0x2a8f5a, 0x17633f, 0x238257].map(c =>
-    new THREE.MeshStandardMaterial({ color: c, roughness: 0.65, metalness: 0.03, envMapIntensity: 0.35 })
+  const plantLeafMats = [0x1c5b3a, 0x225c3c, 0x173f2a, 0x1e6b44].map(c =>
+    new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, metalness: 0.03, envMapIntensity: 0.3 })
   );
   for (let i = 0; i < 11; i++) {
     const a = i * 2.39996;
@@ -1226,7 +1250,7 @@ function init() {
     pivot.position.set(Math.cos(a) * 0.08, ly, Math.sin(a) * 0.08);
     pivot.rotation.y = -a;
     const leaf = new THREE.Mesh(plantLeafGeo, plantLeafMats[i % plantLeafMats.length]);
-    leaf.scale.set(0.92 - i * 0.018, 0.13, 0.43);
+    leaf.scale.set(0.98 - i * 0.02, 0.055, 0.3);
     leaf.position.set(0.5, 0.04, 0);
     leaf.rotation.z = 0.34 + (i % 3) * 0.13;
     leaf.castShadow = true;
@@ -1267,7 +1291,7 @@ function init() {
   chair.position.set(3.35, FLOOR_Y, 1.45);
   chair.rotation.y = Math.atan2(-3.35, -1.45);
   room.add(chair);
-  const chairFabric = new THREE.MeshStandardMaterial({ color: 0x1c5a66, roughness: 0.9, metalness: 0.0, envMapIntensity: 0.2 });
+  const chairFabric = new THREE.MeshStandardMaterial({ color: 0x43464d, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.2 });
   const chairWood = new THREE.MeshStandardMaterial({ color: 0x4a3628, roughness: 0.55, metalness: 0.05, envMapIntensity: 0.35 });
   addBox(chair, 0.84, 0.14, 0.8, chairFabric, 0, 0.52, 0);
   addBox(chair, 0.84, 0.72, 0.12, chairFabric, 0, 1.03, -0.38, { rotX: -0.12 });
@@ -1315,17 +1339,17 @@ function init() {
     ctx.fillStyle = 'rgba(0,255,245,0.6)'; ctx.fillRect(408, 208, 46, 8);
   });
   const monitorMat = new THREE.MeshStandardMaterial({ color: 0x12141c, roughness: 0.4, metalness: 0.5, envMapIntensity: 0.6 });
-  addBox(deskDecor, 0.56, 0.03, 0.24, monitorMat, -0.05, SURFACE_Y + 0.015, -1.1);
-  addBox(deskDecor, 0.11, 0.45, 0.06, monitorMat, -0.05, SURFACE_Y + 0.24, -1.15);
-  addBox(deskDecor, 1.5, 0.86, 0.06, monitorMat, -0.05, SURFACE_Y + 0.7, -1.15);
+  addBox(deskDecor, 0.56, 0.03, 0.24, monitorMat, -0.05, SURFACE_Y + 0.015, -0.7);
+  addBox(deskDecor, 0.11, 0.45, 0.06, monitorMat, -0.05, SURFACE_Y + 0.24, -0.74);
+  addBox(deskDecor, 1.5, 0.86, 0.06, monitorMat, -0.05, SURFACE_Y + 0.7, -0.74);
   const monitorScreen = new THREE.Mesh(
     new THREE.PlaneGeometry(1.4, 0.76),
     new THREE.MeshBasicMaterial({ map: screenTex })
   );
-  monitorScreen.position.set(-0.05, SURFACE_Y + 0.7, -1.118);
+  monitorScreen.position.set(-0.05, SURFACE_Y + 0.7, -0.708);
   deskDecor.add(monitorScreen);
   const monitorGlow = new THREE.PointLight(0x6fd3ff, 2.0, 3, 2);
-  monitorGlow.position.set(-0.05, SURFACE_Y + 0.68, -0.72);
+  monitorGlow.position.set(-0.05, SURFACE_Y + 0.68, -0.45);
   deskDecor.add(monitorGlow);
 
   // tappetino scrivania
@@ -1387,15 +1411,15 @@ function init() {
 
   // tazza
   const mugMat = new THREE.MeshStandardMaterial({ color: 0xd9d2c4, roughness: 0.55, metalness: 0.05, envMapIntensity: 0.4 });
-  addCyl(deskDecor, 0.11, 0.098, 0.2, 22, mugMat, 1.92, SURFACE_Y + 0.1, 0.98);
+  addCyl(deskDecor, 0.11, 0.098, 0.2, 22, mugMat, 1.92, SURFACE_Y + 0.1, 0.62);
   const coffee = new THREE.Mesh(
     new THREE.CylinderGeometry(0.09, 0.09, 0.008, 20),
     new THREE.MeshStandardMaterial({ color: 0x3a2416, roughness: 0.35 })
   );
-  coffee.position.set(1.92, SURFACE_Y + 0.197, 0.98);
+  coffee.position.set(1.92, SURFACE_Y + 0.197, 0.62);
   deskDecor.add(coffee);
   const handle = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.017, 8, 18, Math.PI * 1.25), mugMat);
-  handle.position.set(2.025, SURFACE_Y + 0.105, 0.98);
+  handle.position.set(2.025, SURFACE_Y + 0.105, 0.62);
   handle.rotation.z = -0.9;
   handle.castShadow = true;
   deskDecor.add(handle);
@@ -1458,11 +1482,22 @@ function init() {
   /* ============== MODELLI PRODOTTI ============== */
   const productGroups = [];
 
+  // Ombra di contatto morbida (radiale) sotto i prodotti: "ancora" gli oggetti
+  // al piano e compensa la mancanza di occlusione ambientale globale.
+  const contactShadowTex = canvasTexture(256, 256, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w / 2, h / 2, 8, w / 2, h / 2, w / 2);
+    g.addColorStop(0, 'rgba(0,0,0,0.62)');
+    g.addColorStop(0.55, 'rgba(0,0,0,0.34)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  });
+
   function makeProduct(p) {
     const matMain = new THREE.MeshPhysicalMaterial({
       color: 0x23252f,
       emissive: p.color,
-      emissiveIntensity: 0.16,
+      emissiveIntensity: 0.04,
       roughness: 0.38,
       metalness: 0.55,
       clearcoat: 0.55,
@@ -1472,7 +1507,7 @@ function init() {
     const matAccent = new THREE.MeshPhysicalMaterial({
       color: p.color,
       emissive: p.color,
-      emissiveIntensity: 0.22,
+      emissiveIntensity: 0.06,
       roughness: 0.28,
       metalness: 0.6,
       clearcoat: 0.6,
@@ -1512,7 +1547,7 @@ function init() {
         add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.24), matAccent), -0.62, 0.2, 0.46);
         add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.24), matAccent), 0.62, 0.2, 0.46);
         // tre cavi colorati dentro il cestello
-        [0x00fff5, 0xffd400, 0xff6b35].forEach((c, i) => {
+        [0x3a3f4a, 0x6b5a3e, 0x7a4a38].forEach((c, i) => {
           const cable = new THREE.Mesh(
             new THREE.CylinderGeometry(0.04, 0.04, 1.02, 12),
             new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.15, emissive: c, emissiveIntensity: 0.12 })
@@ -1559,7 +1594,7 @@ function init() {
           );
         }
         // penne nei scomparti
-        const penColors = [0x00fff5, 0xffd400, 0xff6b35, 0xffffff];
+        const penColors = [0x334155, 0x8a6d3b, 0x9c5a44, 0xd8d2c4];
         for (let i = 0; i < 4; i++) {
           const ang = (i / 4) * Math.PI * 2 + 0.9;
           const pen = new THREE.Mesh(
@@ -1573,29 +1608,39 @@ function init() {
       }
 
       case 'lamp': {
-        add(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.55, 0.22, 28), matMain), 0, 0.11, 0);
-        add(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.15, 16), matAccent), 0, 0.78, 0);
-        const shadeMat = new THREE.MeshStandardMaterial({
-          color: 0x16241e,
-          emissive: p.color,
-          emissiveIntensity: 0.22,
-          roughness: 0.4,
-          metalness: 0.4,
-          side: THREE.DoubleSide,
-          envMapIntensity: 0.6
-        });
-        add(new THREE.Mesh(new THREE.ConeGeometry(0.72, 0.55, 28, 1, true), shadeMat), 0, 1.42, 0);
-        const bulb = new THREE.Mesh(
-          new THREE.SphereGeometry(0.13, 20, 16),
-          new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: p.color, emissiveIntensity: 2.4 })
+        // Lampada a barra LED moderna (come il prodotto reale): base piatta,
+        // stelo snello, braccio orizzontale con barra luminosa calda sotto.
+        const graphite = new THREE.MeshStandardMaterial({ color: 0x23262e, roughness: 0.35, metalness: 0.75, envMapIntensity: 0.8 });
+        add(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.09, 32), graphite), 0, 0.045, 0);
+        add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.95, 16), graphite), 0, 0.56, 0);
+        add(new THREE.Mesh(new THREE.SphereGeometry(0.085, 18, 14), graphite), 0, 1.05, 0);
+        // braccio orizzontale verso il centro della scrivania (+X locale)
+        add(new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.07, 0.13), graphite), 0.45, 1.08, 0);
+        // barra LED calda sotto il braccio
+        const ledBar = new THREE.Mesh(
+          new THREE.BoxGeometry(0.9, 0.035, 0.09),
+          new THREE.MeshStandardMaterial({ color: 0xfff3d9, emissive: 0xffd9a0, emissiveIntensity: 2.0, roughness: 0.4 })
         );
-        add(bulb, 0, 1.28, 0);
-        const lampLight = new THREE.PointLight(p.color, 1.6, 6, 1.6);
-        lampLight.position.set(0, 1.25, 0);
+        add(ledBar, 0.45, 1.03, 0);
+        // tappo terminale
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.15), graphite), 0.97, 1.08, 0);
+        const lampLight = new THREE.PointLight(0xffd9a0, 2.4, 5.5, 1.7);
+        lampLight.position.set(0.45, 0.95, 0);
         group.add(lampLight);
         break;
       }
     }
+
+    // Ombra di contatto sotto il prodotto (esclusa da fit camera e depth pass)
+    const blob = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.3, 1.7),
+      new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, depthWrite: false, opacity: 0.85 })
+    );
+    blob.rotation.x = -Math.PI / 2;
+    blob.position.y = 0.012;
+    blob.renderOrder = 1;
+    blob.userData.isHitArea = true;
+    group.add(blob);
 
     // Area di selezione invisibile e generosa (utile al tocco su mobile e
     // per i modelli con parti sparse: il centro del bounding box può essere vuoto)
@@ -1632,10 +1677,10 @@ function init() {
 
   // Sui telefoni verticali i 4 prodotti passano dalla fila orizzontale alla griglia 2x2.
   const COMPACT_LAYOUT = {
-    'lampada':   { x: -1.02, z: -0.78 },
-    'organizer': { x:  1.02, z: -0.78 },
-    'portacavi': { x: -1.02, z:  0.82 },
-    'kit-cavi':  { x:  1.02, z:  0.82 }
+    'lampada':   { x: -0.88, z: -0.55 },
+    'organizer': { x:  0.88, z: -0.55 },
+    'portacavi': { x: -0.88, z:  0.55 },
+    'kit-cavi':  { x:  0.88, z:  0.55 }
   };
 
   function applyResponsiveLayout() {
@@ -1673,7 +1718,7 @@ function init() {
       elevation = 0.4;
     } else {
       // Schermi larghi: inquadriamo la stanza (parete, finestra, mensola, scrivania)
-      box.set(new THREE.Vector3(-4.7, FLOOR_Y - 0.02, -2.62), new THREE.Vector3(4.7, 4.72, 1.7));
+      box.set(new THREE.Vector3(-4.7, FLOOR_Y - 0.02, -2.62), new THREE.Vector3(4.7, 4.72, 1.35));
       productGroups.forEach(g => g.traverse(o => {
         if (o.isMesh && !o.userData.isHitArea && o.geometry) {
           const b = new THREE.Box3().setFromObject(o);
@@ -1734,11 +1779,13 @@ function init() {
 
   /* ============== LABEL HTML ============== */
   const labels = {};
-  products.forEach(p => {
+  products.forEach((p, i) => {
     const el = document.createElement('div');
     el.id = 'label-' + p.id;
     el.className = 'label';
-    el.innerHTML = `<span>${p.emoji} ${p.title}</span><small>${p.price}</small>`;
+    el.title = p.title;
+    el.innerHTML = `<span>${i + 1}</span><span class="label-title">${p.title}</span><small>${p.price}</small>`;
+    el.addEventListener('click', () => openCard(p));
     document.body.appendChild(el);
     labels[p.id] = el;
   });
@@ -1943,9 +1990,9 @@ function init() {
 
   const bloom = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight),
-    0.42,  // strength
-    0.5,   // radius
-    0.82   // threshold: fioriscono solo luci ed emissivi più intensi
+    0.28,  // strength: bloom discreto, solo luci vere
+    0.45,  // radius
+    0.85   // threshold: fioriscono solo luci ed emissivi più intensi
   );
   composer.addPass(bloom);
 
