@@ -191,7 +191,7 @@
 
   .card-header {
     position: relative;
-    height: 210px;
+    height: 254px;
     background: #050508;
     overflow: hidden;
     border-radius: 30px 30px 0 0;
@@ -211,6 +211,15 @@
     inset: 0;
     background: radial-gradient(circle at 50% 62%, transparent 0%, rgba(0,0,0,0.45) 100%);
   }
+  .card-visual .visual-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 12px;
+    position: relative;
+    z-index: 1;
+  }
+  .card-visual .visual-photo[hidden] { display: none; }
   .card-visual .visual-emoji {
     font-size: 104px;
     line-height: 1;
@@ -447,7 +456,7 @@
 
 <div id="product-card" role="dialog" aria-modal="true" aria-labelledby="card-title" aria-hidden="true">
   <div class="card-header">
-    <div class="card-visual" id="card-visual"><span class="visual-emoji" id="card-emoji">🔌</span></div>
+    <div class="card-visual" id="card-visual"><img id="card-img" class="visual-photo" alt="" hidden><span class="visual-emoji" id="card-emoji">🔌</span></div>
     <button class="card-close" id="card-close" aria-label="Chiudi scheda prodotto">✕</button>
   </div>
   <div class="card-body">
@@ -511,6 +520,7 @@ function init() {
       kicker: 'Senza forare, si fissa in un attimo',
       price: '15,99 €',
       asin: 'B0DPWNV1F9',
+      img: 'https://m.media-amazon.com/images/I/71YBNnmGLpL._AC_SL1500_.jpg',
       rating: 4.6,
       reviews: '377 recensioni',
       desc: 'Si fissa sotto il bordo della scrivania senza forare il legno. Mantiene cavi e alimentatori sollevati e ordinati, salvando spazio e proteggendo i cavi.',
@@ -519,7 +529,7 @@ function init() {
       shape: 'cable-tray',
       emoji: '🔌',
       scale: 0.85,
-      x: -1.15, z: 0.42,
+      x: -1.15, z: 1.28,
       labelY: 0.72
     },
     {
@@ -528,6 +538,7 @@ function init() {
       kicker: 'Guaine, clip e fascette',
       price: '19,95 €',
       asin: 'B0928VJDZ3',
+      img: 'https://m.media-amazon.com/images/I/71O4kWDBRIL._AC_SL1500_.jpg',
       rating: 4.6,
       reviews: '8.201 recensioni',
       desc: 'Kit completo con guaine, clip adesive e fascette per gestire tutti i cavi di monitor, laptop e caricabatterie in un unico sistema ordinato.',
@@ -545,6 +556,7 @@ function init() {
       kicker: 'Base girevole da tavolo',
       price: '19,69 €',
       asin: 'B0DBV6B4NR',
+      img: 'https://m.media-amazon.com/images/I/71w6jetONIL._AC_SL1500_.jpg',
       rating: 4.6,
       reviews: '976 recensioni',
       desc: 'Organizer da appoggio con rotazione a 360°. Ideale per penne, note, telefono e piccoli oggetti da tenere sempre a portata di mano.',
@@ -554,7 +566,7 @@ function init() {
       emoji: '🗄️',
       scale: 0.62,
       x: 1.42, z: -0.66,
-      labelY: 0.68
+      labelY: 1.42
     },
     {
       id: 'lampada',
@@ -562,6 +574,7 @@ function init() {
       kicker: 'Luce per lavorare e studiare',
       price: '45,00 €',
       asin: 'B0FB99V6G5',
+      img: 'https://m.media-amazon.com/images/I/71JtN-jHlcL._AC_SL1500_.jpg',
       rating: 4.3,
       reviews: '1.200 recensioni',
       desc: 'Lampada LED con telecomando, 1500 Lumen, lunghezza 80 cm. Riduce l’affaticamento visivo durante lavoro, studio o lettura serale.',
@@ -1527,83 +1540,166 @@ function init() {
 
     switch (p.shape) {
       case 'cable-tray': {
-        // Cestello portacavi aperto: base + montanti + ringhiere, cavi a vista
-        add(new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.08, 0.8), matMain), 0, 0.04, 0);
-        const postGeo = new THREE.BoxGeometry(0.06, 0.34, 0.06);
-        [[-0.62, -0.37], [0.62, -0.37], [-0.62, 0.37], [0.62, 0.37]].forEach(([x, z]) =>
-          add(new THREE.Mesh(postGeo, matAccent), x, 0.22, z)
-        );
-        // ringhiere superiori e intermedie
-        const railFB = new THREE.BoxGeometry(1.32, 0.055, 0.055);
-        const railSide = new THREE.BoxGeometry(0.055, 0.055, 0.78);
-        [-0.37, 0.37].forEach(z => {
-          add(new THREE.Mesh(railFB, matAccent), 0, 0.38, z);
-          add(new THREE.Mesh(railFB, matAccent), 0, 0.22, z);
+        // Ruotato di 180°: i morsetti (z locale +) finiscono verso il bordo
+        // della scrivania e il vassoio resta ben visibile davanti al bordo,
+        // invece di sparire sotto il piano visto dall'alto.
+        group.rotation.y = Math.PI;
+        // Vassoio portacavi metallico nero da sotto-scrivania (come la foto):
+        // griglia di fondo in tondino, archetti laterali, due morsetti a vite
+        // sul bordo della scrivania, multipresa e cavi dentro. Il vassoio sta
+        // SOTTO il piano (y locale negativa): sporge dal bordo anteriore.
+        const wire = new THREE.MeshStandardMaterial({ color: 0x17181c, roughness: 0.42, metalness: 0.85, envMapIntensity: 0.8 });
+        const screwMetal = new THREE.MeshStandardMaterial({ color: 0x9aa0ab, roughness: 0.3, metalness: 0.95, envMapIntensity: 1.0 });
+        const TRAY_Y = -0.44; // fondo del vassoio (sotto il piano: superficie locale = 0)
+        // griglia di fondo: barre longitudinali (X) e trasversali (Z)
+        for (let i = 0; i < 5; i++) {
+          add(new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.032, 0.032), wire), 0, TRAY_Y, -0.3 + i * 0.15);
+        }
+        for (let i = 0; i < 8; i++) {
+          add(new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.032, 0.64), wire), -0.7 + i * 0.2, TRAY_Y - 0.012, 0);
+        }
+        // archetti laterali a U e guide lunghe del bordo
+        [-0.72, -0.36, 0, 0.36, 0.72].forEach(x => {
+          [-0.31, 0.31].forEach(z => add(new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.3, 0.032), wire), x, TRAY_Y + 0.15, z));
+          add(new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.032, 0.64), wire), x, TRAY_Y + 0.3, 0);
         });
-        [-0.62, 0.62].forEach(x => {
-          add(new THREE.Mesh(railSide, matAccent), x, 0.38, 0);
+        [-0.31, 0.31].forEach(z => {
+          add(new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.032, 0.032), wire), 0, TRAY_Y + 0.3, z);
+          add(new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.032, 0.032), wire), 0, TRAY_Y + 0.06, z);
         });
-        // morsetti di fissaggio al bordo scrivania
-        add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.24), matAccent), -0.62, 0.2, 0.46);
-        add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.24), matAccent), 0.62, 0.2, 0.46);
-        // tre cavi colorati dentro il cestello
-        [0x3a3f4a, 0x6b5a3e, 0x7a4a38].forEach((c, i) => {
+        // morsetti a C sul bordo anteriore della scrivania (z locale +0.42)
+        [-0.52, 0.52].forEach(x => {
+          // piastra verticale davanti al bordo
+          add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.045), wire), x, -0.22, 0.44);
+          // labbro superiore sopra il piano
+          add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.045, 0.26), wire), x, 0.035, 0.33);
+          // vite metallica + pomello di serraggio
+          add(new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.3, 12), screwMetal), x, -0.14, 0.36);
+          add(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.07, 14), wire), x, -0.3, 0.36);
+          // disco di pressione sotto il piano
+          add(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 14), wire), x, -0.155, 0.36);
+        });
+        // multipresa scura e cavi dentro il vassoio
+        const strip = add(new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.1, 0.17), wire), -0.18, TRAY_Y + 0.09, 0.06);
+        strip.rotation.y = 0.06;
+        [0x1c1e24, 0x2a2d36, 0x3b332a].forEach((c, i) => {
           const cable = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.04, 0.04, 1.02, 12),
-            new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.15, emissive: c, emissiveIntensity: 0.12 })
+            new THREE.CylinderGeometry(0.045, 0.045, 1.3, 12),
+            new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0.15 })
           );
           cable.rotation.z = Math.PI / 2;
-          add(cable, 0, 0.13 + i * 0.07, -0.2 + i * 0.2);
+          add(cable, 0.05, TRAY_Y + 0.1 + i * 0.055, -0.18 + i * 0.16);
+        });
+        // fascette in velcro avvolte alle guide
+        [-0.3, 0.28].forEach(x => {
+          add(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.16, 0.06), new THREE.MeshStandardMaterial({ color: 0x101114, roughness: 0.85 })), x, TRAY_Y + 0.22, 0.33);
         });
         break;
       }
 
       case 'cable-kit': {
-        // Matassa di cavi: tre spire piatte + fascetta, clip e guaina
-        const cableDark = new THREE.MeshStandardMaterial({ color: 0x14151c, roughness: 0.55, metalness: 0.2 });
-        [0.46, 0.36, 0.26].forEach((r, i) => {
-          const coil = new THREE.Mesh(new THREE.TorusGeometry(r, 0.065, 12, 40), i === 1 ? matMain : cableDark);
-          coil.rotation.x = Math.PI / 2;
-          add(coil, 0, 0.09 + i * 0.012, 0);
+        // Kit gestione cavi steso sul piano (come la foto): rotoli di velcro,
+        // guaine trecciate nere, clip, fascette e piccoli passacavi.
+        const blackPlastic = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.55, metalness: 0.25, envMapIntensity: 0.6 });
+        const braidMat = new THREE.MeshStandardMaterial({ color: 0x1b1c20, roughness: 0.92, metalness: 0.05 });
+        // due rotoli di velcro piatti con foro centrale e coda libera
+        [[-0.42, -0.28], [-0.05, -0.38]].forEach(([x, z], i) => {
+          add(new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.11, 28), braidMat), x, 0.055, z);
+          add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.12, 16), new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 1 })), x, 0.06, z);
+          const tail = add(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.025, 0.09), braidMat), x + 0.3, 0.02, z + 0.1);
+          tail.rotation.y = i ? -0.4 : 0.3;
         });
-        // fascetta gialla attorno alla matassa
-        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.92), matAccent);
-        add(strap, 0, 0.12, 0);
-        // clip adesiva
-        add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.3), matAccent), 0.55, 0.06, -0.42);
-        // spezzone di guaina
-        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.7, 18), matMain);
-        sleeve.rotation.z = Math.PI / 2;
-        add(sleeve, -0.35, 0.09, 0.5);
-        // due fascette sciolte
-        for (let i = 0; i < 2; i++) {
-          const tie = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.035, 0.06), matAccent);
-          tie.rotation.y = 0.5 - i * 0.9;
-          add(tie, 0.35 + i * 0.12, 0.03, 0.55 - i * 0.18);
+        // tre guaine trecciate lunghe e parallele
+        [0.16, 0.3, 0.44].forEach(z => {
+          const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.05, 16), braidMat);
+          sleeve.rotation.z = Math.PI / 2;
+          add(sleeve, -0.12, 0.055, z);
+        });
+        // clip adesivi neri in fila
+        for (let i = 0; i < 4; i++) {
+          add(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.055, 0.11), blackPlastic), 0.42 + (i % 2) * 0.22, 0.028, -0.34 + Math.floor(i / 2) * 0.18);
+        }
+        // passacavi ovali piatti
+        [-0.55, -0.3, -0.05].forEach((x, i) => {
+          const oval = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), blackPlastic);
+          oval.scale.set(0.17, 0.045, 0.1);
+          add(oval, x, 0.045, 0.12 + (i % 2) * 0.16);
+        });
+        // mazzetto di fascette bianche a ventaglio
+        for (let i = 0; i < 7; i++) {
+          const tie = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.52, 6),
+            new THREE.MeshStandardMaterial({ color: 0xd8d5cc, roughness: 0.6 }));
+          tie.rotation.z = Math.PI / 2;
+          tie.rotation.y = -0.16 + i * 0.055;
+          add(tie, 0.55, 0.03, 0.28 + (i - 3) * 0.035);
+          add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.045, 0.05), new THREE.MeshStandardMaterial({ color: 0xcac6ba, roughness: 0.6 })), 0.32, 0.03, 0.28 + (i - 3) * 0.035);
         }
         break;
       }
 
       case 'organizer': {
-        add(new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.18, 36), matMain), 0, 0.09, 0);
+        // Organizer girevole nero zigrinato (come la foto): corpo cilindrico
+        // con scanalature verticali, bordo superiore, piedini dorati e
+        // moltissime penne/matite/evidenziatori stipati dentro.
+        const ribTex = canvasTexture(256, 128, (ctx, w, h) => {
+          ctx.fillStyle = '#8a8a8a'; ctx.fillRect(0, 0, w, h);
+          for (let x = 0; x < w; x += 16) {
+            const g = ctx.createLinearGradient(x, 0, x + 16, 0);
+            g.addColorStop(0, '#3d3d3d'); g.addColorStop(0.5, '#b5b5b5'); g.addColorStop(1, '#3d3d3d');
+            ctx.fillStyle = g; ctx.fillRect(x, 0, 16, h);
+          }
+        }, 7, 1, { linear: true });
+        const bodyMat = new THREE.MeshPhysicalMaterial({
+          color: 0x23242a, roughness: 0.48, metalness: 0.25,
+          bumpMap: ribTex, bumpScale: 0.15,
+          clearcoat: 0.45, clearcoatRoughness: 0.35, envMapIntensity: 0.7
+        });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.28, metalness: 1.0, envMapIntensity: 1.1 });
+        // piedini dorati inclinati
         for (let i = 0; i < 3; i++) {
-          const ang = (i / 3) * Math.PI * 2 + 0.4;
-          add(
-            new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.7, 20), matAccent),
-            Math.cos(ang) * 0.6, 0.44, Math.sin(ang) * 0.6
-          );
+          const ang = (i / 3) * Math.PI * 2 + 0.5;
+          const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.085, 0.18, 12), goldMat);
+          foot.position.set(Math.cos(ang) * 0.72, 0.08, Math.sin(ang) * 0.72);
+          foot.rotation.z = Math.cos(ang) * 0.35;
+          foot.rotation.x = -Math.sin(ang) * 0.35;
+          foot.castShadow = true; foot.receiveShadow = true;
+          group.add(foot);
         }
-        // penne nei scomparti
-        const penColors = [0x334155, 0x8a6d3b, 0x9c5a44, 0xd8d2c4];
-        for (let i = 0; i < 4; i++) {
-          const ang = (i / 4) * Math.PI * 2 + 0.9;
-          const pen = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.035, 0.035, 0.85, 10),
-            new THREE.MeshStandardMaterial({ color: penColors[i], roughness: 0.35, metalness: 0.4 })
-          );
-          pen.rotation.z = (i % 2 ? 0.12 : -0.1);
-          add(pen, Math.cos(ang) * 0.6, 0.85, Math.sin(ang) * 0.6);
+        // corpo principale e fondo interno scuro
+        add(new THREE.Mesh(new THREE.CylinderGeometry(0.98, 0.9, 0.8, 44), bodyMat), 0, 0.55, 0);
+        add(new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.05, 36), new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 1 })), 0, 0.93, 0);
+        // bordo superiore e linea di giunzione
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.97, 0.045, 12, 48), bodyMat);
+        rim.rotation.x = Math.PI / 2;
+        add(rim, 0, 0.95, 0);
+        const seam = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.025, 10, 48), bodyMat);
+        seam.rotation.x = Math.PI / 2;
+        add(seam, 0, 0.24, 0);
+        // matite colorate con punta in legno
+        const pencilColors = [0xb33a3a, 0xd97c2b, 0x3a6db3, 0x3f8a4d, 0xd9b13b, 0x7a3a8c, 0x8a5a34, 0x2b2b33];
+        const woodTip = new THREE.MeshStandardMaterial({ color: 0xe2c491, roughness: 0.8 });
+        for (let i = 0; i < 14; i++) {
+          const ang = i * 2.39996;
+          const rad = 0.22 + (i % 4) * 0.16;
+          const px = Math.cos(ang) * rad, pz = Math.sin(ang) * rad;
+          const len = 0.95 + (i % 3) * 0.18;
+          const colMat = new THREE.MeshStandardMaterial({ color: pencilColors[i % pencilColors.length], roughness: 0.45, metalness: 0.1 });
+          const p = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, len, 8), colMat);
+          p.rotation.z = Math.cos(ang) * 0.09;
+          p.rotation.x = -Math.sin(ang) * 0.09;
+          add(p, px, 0.9 + len / 2 - 0.25, pz);
+          const tip = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.11, 8), woodTip);
+          tip.rotation.copy(p.rotation);
+          add(tip, px + Math.sin(p.rotation.z) * -0, 0.9 + len - 0.25 + 0.05, pz);
         }
+        // evidenziatori e marcatori spessi davanti
+        [[-0.45, 0.35, 0x7ac74f], [-0.2, 0.55, 0xf2d13d], [0.15, 0.5, 0x4f9fd9], [0.45, 0.3, 0xe2604d]].forEach(([x, z, c]) => {
+          const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.42, 14),
+            new THREE.MeshStandardMaterial({ color: c, roughness: 0.4 }));
+          add(cap, x, 1.15, z);
+          add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.3, 14),
+            new THREE.MeshStandardMaterial({ color: 0xe8e4da, roughness: 0.55 })), x, 0.79, z);
+        });
         break;
       }
 
@@ -1631,23 +1727,26 @@ function init() {
       }
     }
 
-    // Ombra di contatto sotto il prodotto (esclusa da fit camera e depth pass)
-    const blob = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.3, 1.7),
-      new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, depthWrite: false, opacity: 0.85 })
-    );
-    blob.rotation.x = -Math.PI / 2;
-    blob.position.y = 0.012;
-    blob.renderOrder = 1;
-    blob.userData.isHitArea = true;
-    group.add(blob);
+    // Ombra di contatto sotto il prodotto (esclusa da fit camera e depth pass).
+    // Eccezione: il portacavi sta sotto il piano, la macchia sul piano sarebbe falsa.
+    if (p.shape !== 'cable-tray') {
+      const blob = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.3, 1.7),
+        new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, depthWrite: false, opacity: 0.85 })
+      );
+      blob.rotation.x = -Math.PI / 2;
+      blob.position.y = 0.012;
+      blob.renderOrder = 1;
+      blob.userData.isHitArea = true;
+      group.add(blob);
+    }
 
     // Area di selezione invisibile e generosa (utile al tocco su mobile e
     // per i modelli con parti sparse: il centro del bounding box può essere vuoto)
     const hitSizes = {
-      'cable-tray': [1.75, 0.9, 1.2, 0.42],
+      'cable-tray': [1.8, 1.5, 1.2, 0.05],
       'cable-kit': [1.55, 0.95, 1.4, 0.46],
-      'organizer': [1.9, 1.6, 1.9, 0.8],
+      'organizer': [1.9, 1.9, 1.9, 1.0],
       'lamp': [1.3, 2.1, 1.3, 1.05]
     };
     const [hw, hh, hd, hy] = hitSizes[p.shape];
@@ -1679,7 +1778,7 @@ function init() {
   const COMPACT_LAYOUT = {
     'lampada':   { x: -0.88, z: -0.55 },
     'organizer': { x:  0.88, z: -0.55 },
-    'portacavi': { x: -0.88, z:  0.55 },
+    'portacavi': { x: -0.88, z:  1.1 },
     'kit-cavi':  { x:  0.88, z:  0.55 }
   };
 
@@ -1860,6 +1959,7 @@ function init() {
   const cardClose = document.getElementById('card-close');
   const cardVisual = document.getElementById('card-visual');
   const cardEmoji = document.getElementById('card-emoji');
+  const cardImg = document.getElementById('card-img');
   const cardKicker = document.getElementById('card-kicker');
   const cardTitle = document.getElementById('card-title');
   const cardPrice = document.getElementById('card-price');
@@ -1878,8 +1978,21 @@ function init() {
   function openCard(p) {
     activeProduct = p;
     const hex = '#' + new THREE.Color(p.color).getHexString();
-    cardVisual.style.background =
-      `radial-gradient(circle at 50% 38%, ${hex}55 0%, ${hex}14 42%, #050508 78%)`;
+    // Foto reale del prodotto (dalla pagina Amazon); emoji solo come riserva
+    // se l'immagine non si carica.
+    if (p.img) {
+      cardVisual.style.background = '#f5f1e8';
+      cardImg.onerror = () => { cardImg.hidden = true; cardEmoji.hidden = false; };
+      cardImg.src = p.img;
+      cardImg.alt = p.title;
+      cardImg.hidden = false;
+      cardEmoji.hidden = true;
+    } else {
+      cardVisual.style.background =
+        `radial-gradient(circle at 50% 38%, ${hex}55 0%, ${hex}14 42%, #050508 78%)`;
+      cardImg.hidden = true;
+      cardEmoji.hidden = false;
+    }
     cardEmoji.textContent = p.emoji;
     cardKicker.textContent = p.kicker;
     cardTitle.textContent = p.title;
