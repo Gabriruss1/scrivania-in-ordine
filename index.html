@@ -470,6 +470,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 try {
@@ -557,7 +560,9 @@ function init() {
     }
   ];
 
-  const isMobile = Math.min(window.innerWidth, window.innerHeight) < 720 || window.innerWidth < 820;
+  // Telefono/tablet in verticale o schermi piccoli. Una finestra desktop bassa
+  // (es. 1360x700) non deve essere trattata come mobile.
+  const isMobile = window.innerWidth < 820 || (Math.min(window.innerWidth, window.innerHeight) < 720 && window.innerWidth < 1024);
 
   /* ============== RENDERER / SCENA / CAMERA ============== */
   const container = document.getElementById('canvas-container');
@@ -576,6 +581,9 @@ function init() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // Le ombre si aggiornano una volta per frame (prima del RenderPass), non a ogni
+  // passaggio del composer: risparmia un rendering completo delle shadow map.
+  renderer.shadowMap.autoUpdate = false;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
   renderer.setClearColor(0x070b14, 1);
@@ -600,11 +608,13 @@ function init() {
   dirLight.shadow.mapSize.height = isMobile ? 1024 : 2048;
   dirLight.shadow.camera.near = 1;
   dirLight.shadow.camera.far = 30;
-  dirLight.shadow.camera.left = -8;
-  dirLight.shadow.camera.right = 8;
-  dirLight.shadow.camera.top = 8;
-  dirLight.shadow.camera.bottom = -8;
-  dirLight.shadow.bias = -0.0004;
+  dirLight.shadow.camera.left = -6.9;
+  dirLight.shadow.camera.right = 6.9;
+  dirLight.shadow.camera.top = 6.9;
+  dirLight.shadow.camera.bottom = -6.9;
+  dirLight.shadow.bias = -0.0003;
+  dirLight.shadow.normalBias = 0.025;
+  dirLight.shadow.radius = isMobile ? 2 : 3.2;
   dirLight.target.position.set(0, 1.0, 0.2);
   scene.add(dirLight);
   scene.add(dirLight.target);
@@ -623,13 +633,14 @@ function init() {
 
   /* ============== TEXTURE PROCEDURALI ============== */
   // Tutte le texture sono generate su canvas: nessun file esterno da scaricare.
-  function canvasTexture(w, h, draw, repeatX = 1, repeatY = 1) {
+  function canvasTexture(w, h, draw, repeatX = 1, repeatY = 1, opts = {}) {
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
     const ctx = c.getContext('2d');
     draw(ctx, w, h);
     const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
+    // Le mappe di colore sono sRGB; bump/roughness devono restare lineari.
+    tex.colorSpace = opts.linear ? THREE.NoColorSpace : THREE.SRGBColorSpace;
     tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
     if (repeatX !== 1 || repeatY !== 1) {
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -638,37 +649,74 @@ function init() {
     return tex;
   }
 
-  // Parquet a doghe (texture ripetibile)
-  const woodFloorTex = canvasTexture(512, 512, (ctx, w, h) => {
+  // Parquet a doghe: colore, bump e rugosità (texture ripetibili)
+  const FLOOR_REP_X = 4.5, FLOOR_REP_Y = 9.5;
+  function drawParquet(ctx, w, h, mode) {
     let seed = 7;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const tones = ['#6a4a36', '#5d4130', '#72513b', '#634634', '#58402f', '#6e4e38'];
     const rows = 6, rh = h / rows;
+    const tones = mode === 'color'
+      ? ['#6f4d38', '#5c3f2e', '#7a563e', '#634533', '#553c2c', '#74503a']
+      : mode === 'rough'
+        ? ['#a8a8a8', '#9a9a9a', '#b4b4b4', '#a0a0a0', '#909090', '#acacac']
+        : ['#9c9c9c', '#a6a6a6', '#949494', '#a0a0a0', '#989898', '#aaaaaa'];
     for (let r = 0; r < rows; r++) {
       ctx.fillStyle = tones[r % tones.length];
       ctx.fillRect(0, r * rh, w, rh);
-      // venature
-      for (let i = 0; i < 26; i++) {
-        const y = r * rh + 4 + rnd() * (rh - 8);
-        const x0 = rnd() * w, len = 40 + rnd() * 130;
-        ctx.strokeStyle = `rgba(34, 20, 12, ${0.10 + rnd() * 0.14})`;
-        ctx.lineWidth = 1 + rnd() * 1.4;
+      // sfumatura per doga
+      const g = ctx.createLinearGradient(0, r * rh, 0, (r + 1) * rh);
+      if (mode === 'color') {
+        g.addColorStop(0, 'rgba(255,225,190,0.10)');
+        g.addColorStop(0.5, 'rgba(0,0,0,0)');
+        g.addColorStop(1, 'rgba(0,0,0,0.16)');
+      } else {
+        g.addColorStop(0, 'rgba(255,255,255,0.08)');
+        g.addColorStop(1, 'rgba(0,0,0,0.10)');
+      }
+      ctx.fillStyle = g;
+      ctx.fillRect(0, r * rh, w, rh);
+      // venature del legno
+      const lines = mode === 'color' ? 34 : 18;
+      for (let i = 0; i < lines; i++) {
+        const y = r * rh + 5 + rnd() * (rh - 10);
+        const x0 = rnd() * w, len = 60 + rnd() * 260;
+        ctx.strokeStyle = mode === 'color'
+          ? `rgba(38, 22, 13, ${0.08 + rnd() * 0.15})`
+          : mode === 'rough'
+            ? `rgba(0, 0, 0, ${0.05 + rnd() * 0.09})`
+            : `rgba(40, 40, 40, ${0.10 + rnd() * 0.16})`;
+        ctx.lineWidth = 1 + rnd() * 1.8;
         ctx.beginPath();
         ctx.moveTo(x0, y);
-        ctx.bezierCurveTo(x0 + len * 0.3, y + (rnd() - 0.5) * 5, x0 + len * 0.6, y + (rnd() - 0.5) * 5, x0 + len, y + (rnd() - 0.5) * 3);
+        ctx.bezierCurveTo(x0 + len * 0.3, y + (rnd() - 0.5) * 7, x0 + len * 0.6, y + (rnd() - 0.5) * 7, x0 + len, y + (rnd() - 0.5) * 4);
         ctx.stroke();
       }
-      // giunto orizzontale
-      ctx.fillStyle = 'rgba(18, 10, 6, 0.55)';
-      ctx.fillRect(0, r * rh, w, 2);
+      // nodo occasionale
+      if (rnd() > 0.55) {
+        const kx = rnd() * w, ky = r * rh + rh * (0.25 + rnd() * 0.5);
+        const kr = 5 + rnd() * 9;
+        for (let k = 0; k < 3; k++) {
+          ctx.strokeStyle = mode === 'color' ? `rgba(40,24,14,${0.25 - k * 0.06})` : `rgba(30,30,30,${0.28 - k * 0.07})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(kx, ky, kr * (1 - k * 0.24), kr * 0.55 * (1 - k * 0.24), 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      // giunto orizzontale (fessura tra le doghe)
+      ctx.fillStyle = mode === 'color' ? 'rgba(15, 9, 5, 0.6)' : mode === 'rough' ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.75)';
+      ctx.fillRect(0, r * rh, w, 3);
       // testate sfalsate
       const j1 = (r % 2 ? 0.28 : 0.62) * w + (rnd() - 0.5) * 40;
       const j2 = j1 + w * 0.47;
-      ctx.fillStyle = 'rgba(18, 10, 6, 0.45)';
-      ctx.fillRect(j1, r * rh, 2, rh);
-      ctx.fillRect(j2 % w, r * rh, 2, rh);
+      ctx.fillStyle = mode === 'color' ? 'rgba(15, 9, 5, 0.5)' : mode === 'rough' ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.65)';
+      ctx.fillRect(j1, r * rh, 3, rh);
+      ctx.fillRect(j2 % w, r * rh, 3, rh);
     }
-  }, 4.5, 9.5);
+  }
+  const woodFloorTex = canvasTexture(1024, 1024, (ctx, w, h) => drawParquet(ctx, w, h, 'color'), FLOOR_REP_X, FLOOR_REP_Y);
+  const woodFloorBump = canvasTexture(512, 512, (ctx, w, h) => drawParquet(ctx, w, h, 'bump'), FLOOR_REP_X, FLOOR_REP_Y, { linear: true });
+  const woodFloorRough = canvasTexture(512, 512, (ctx, w, h) => drawParquet(ctx, w, h, 'rough'), FLOOR_REP_X, FLOOR_REP_Y, { linear: true });
 
   // Tappeto con bordura e motivo geometrico
   const rugTex = canvasTexture(512, 512, (ctx, w, h) => {
@@ -704,6 +752,18 @@ function init() {
     ctx.beginPath(); ctx.arc(w / 2, h / 2, 78, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.arc(w / 2, h / 2, 52, 0, Math.PI * 2); ctx.stroke();
   });
+  // Bump del tappeto: trama di fibre
+  const rugBump = canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, w, h);
+    let s = 42;
+    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 2600; i++) {
+      const g = Math.round(96 + rnd() * 84);
+      ctx.fillStyle = `rgb(${g},${g},${g})`;
+      ctx.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 3, 1 + rnd() * 2);
+    }
+  }, 4, 3, { linear: true });
 
   /* ============== PAVIMENTO ============== */
   const FLOOR_Y = -0.2; // coincide con la base dei piedini della scrivania
@@ -712,9 +772,12 @@ function init() {
     new THREE.PlaneGeometry(14.4, 12),
     new THREE.MeshStandardMaterial({
       map: woodFloorTex,
-      roughness: 0.62,
+      bumpMap: woodFloorBump,
+      bumpScale: 0.045,
+      roughnessMap: woodFloorRough,
+      roughness: 1.0,
       metalness: 0.04,
-      envMapIntensity: 0.35
+      envMapIntensity: 0.45
     })
   );
   floor.rotation.x = -Math.PI / 2;
@@ -725,7 +788,7 @@ function init() {
   // Tappeto sotto la scrivania
   const rug = new THREE.Mesh(
     new THREE.PlaneGeometry(6.2, 4.2),
-    new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.15 })
+    new THREE.MeshStandardMaterial({ map: rugTex, bumpMap: rugBump, bumpScale: 0.05, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.15 })
   );
   rug.rotation.x = -Math.PI / 2;
   rug.position.set(0, FLOOR_Y + 0.006, 0.55);
@@ -736,17 +799,51 @@ function init() {
   const desk = new THREE.Group();
   scene.add(desk);
 
+  // Grana del legno per il piano della scrivania (colore + bump + rugosità)
+  function drawWoodGrain(ctx, w, h, mode) {
+    ctx.fillStyle = mode === 'color' ? '#7a543c' : mode === 'rough' ? '#9e9e9e' : '#a0a0a0';
+    ctx.fillRect(0, 0, w, h);
+    let seed = 19;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 70; i++) {
+      const y = rnd() * h;
+      ctx.strokeStyle = mode === 'color'
+        ? `rgba(${rnd() > 0.5 ? '40,24,12' : '160,110,74'}, ${0.07 + rnd() * 0.12})`
+        : `rgba(30,30,30,${0.06 + rnd() * 0.1})`;
+      ctx.lineWidth = 1 + rnd() * 2;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(w * 0.3, y + (rnd() - 0.5) * 18, w * 0.65, y + (rnd() - 0.5) * 18, w, y + (rnd() - 0.5) * 10);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 120; i++) {
+      const y = rnd() * h, x = rnd() * w, len = 40 + rnd() * 140;
+      ctx.strokeStyle = mode === 'color' ? `rgba(45,26,14,${0.05 + rnd() * 0.08})` : `rgba(40,40,40,${0.05 + rnd() * 0.08})`;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y + (rnd() - 0.5) * 4); ctx.stroke();
+    }
+  }
+  const deskWoodTex = canvasTexture(512, 512, (ctx, w, h) => drawWoodGrain(ctx, w, h, 'color'));
+  const deskWoodBumpTex = canvasTexture(512, 512, (ctx, w, h) => drawWoodGrain(ctx, w, h, 'bump'), 1, 1, { linear: true });
+  const deskWoodRoughTex = canvasTexture(512, 512, (ctx, w, h) => drawWoodGrain(ctx, w, h, 'rough'), 1, 1, { linear: true });
+
   const woodMat = new THREE.MeshStandardMaterial({
-    color: 0x6b4a3a,
-    roughness: 0.42,
+    map: deskWoodTex,
+    bumpMap: deskWoodBumpTex,
+    bumpScale: 0.018,
+    roughnessMap: deskWoodRoughTex,
+    roughness: 0.72,
     metalness: 0.08,
     emissive: 0x241408,
-    emissiveIntensity: 0.18,
-    envMapIntensity: 0.45
+    emissiveIntensity: 0.12,
+    envMapIntensity: 0.5
   });
   const woodDarkMat = new THREE.MeshStandardMaterial({
-    color: 0x43302a,
-    roughness: 0.5,
+    map: deskWoodTex,
+    color: 0x8c7d72,
+    bumpMap: deskWoodBumpTex,
+    bumpScale: 0.012,
+    roughness: 0.6,
     metalness: 0.06,
     envMapIntensity: 0.4
   });
@@ -831,8 +928,38 @@ function init() {
     return m;
   }
 
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x1a2437, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.2 });
-  const wallSideMat = new THREE.MeshStandardMaterial({ color: 0x141c2d, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.2 });
+  // Intonaco delle pareti: grana sottile (colore quasi bianco, si moltiplica al colore base)
+  const wallPlasterTex = canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#f4f4f4';
+    ctx.fillRect(0, 0, w, h);
+    let s = 77;
+    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 6000; i++) {
+      const v = 200 + Math.floor(rnd() * 55);
+      ctx.fillStyle = `rgba(${v},${v},${v},${0.25 + rnd() * 0.35})`;
+      ctx.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2);
+    }
+  }, 7, 4);
+  const wallPlasterBump = canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, w, h);
+    let s = 91;
+    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 4000; i++) {
+      const v = 100 + Math.floor(rnd() * 56);
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(rnd() * w, rnd() * h, 2, 2);
+    }
+  }, 7, 4, { linear: true });
+
+  const wallMat = new THREE.MeshStandardMaterial({
+    color: 0x1a2437, map: wallPlasterTex, bumpMap: wallPlasterBump, bumpScale: 0.02,
+    roughness: 0.95, metalness: 0.0, envMapIntensity: 0.2
+  });
+  const wallSideMat = new THREE.MeshStandardMaterial({
+    color: 0x141c2d, map: wallPlasterTex, bumpMap: wallPlasterBump, bumpScale: 0.02,
+    roughness: 0.95, metalness: 0.0, envMapIntensity: 0.2
+  });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0x44557a, roughness: 0.65, metalness: 0.12, envMapIntensity: 0.4 });
   const darkMetal = new THREE.MeshStandardMaterial({ color: 0x191b23, roughness: 0.35, metalness: 0.85, envMapIntensity: 0.7 });
 
@@ -850,7 +977,7 @@ function init() {
   // Boiserie sulla parete di fondo: pannello + fascia + listelli verticali
   const wainscot = new THREE.Mesh(
     new THREE.PlaneGeometry(11.2, 1.24),
-    new THREE.MeshStandardMaterial({ color: 0x172235, roughness: 0.9, metalness: 0.02, envMapIntensity: 0.15 })
+    new THREE.MeshStandardMaterial({ color: 0x172235, map: wallPlasterTex, bumpMap: wallPlasterBump, bumpScale: 0.02, roughness: 0.9, metalness: 0.02, envMapIntensity: 0.15 })
   );
   wainscot.position.set(0, FLOOR_Y + 0.16 + 0.62, ROOM.backZ + 0.005);
   wainscot.receiveShadow = true;
@@ -1332,21 +1459,25 @@ function init() {
   const productGroups = [];
 
   function makeProduct(p) {
-    const matMain = new THREE.MeshStandardMaterial({
+    const matMain = new THREE.MeshPhysicalMaterial({
       color: 0x23252f,
       emissive: p.color,
       emissiveIntensity: 0.16,
       roughness: 0.38,
       metalness: 0.55,
-      envMapIntensity: 0.7
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.28,
+      envMapIntensity: 0.8
     });
-    const matAccent = new THREE.MeshStandardMaterial({
+    const matAccent = new THREE.MeshPhysicalMaterial({
       color: p.color,
       emissive: p.color,
       emissiveIntensity: 0.22,
       roughness: 0.28,
       metalness: 0.6,
-      envMapIntensity: 0.9
+      clearcoat: 0.6,
+      clearcoatRoughness: 0.22,
+      envMapIntensity: 1.0
     });
 
     const group = new THREE.Group();
@@ -1774,11 +1905,41 @@ function init() {
     });
   });
 
-  /* ============== POST-PROCESSING (BLOOM) ============== */
-  const composer = new EffectComposer(renderer);
+  /* ============== POST-PROCESSING ============== */
+  // Target HDR con MSAA: il rendering passa dal composer, quindi l'antialias
+  // dell'antialias del WebGLRenderer da solo non basterebbe. I campioni MSAA
+  // sul render target (2 su mobile, 4 su desktop) + SMAA finale rifiniscono i bordi.
+  const composerTarget = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
+    type: THREE.HalfFloatType,
+    samples: isMobile ? 2 : 4
+  });
+  const composer = new EffectComposer(renderer, composerTarget);
   composer.setPixelRatio(dpr);
   composer.setSize(window.innerWidth, window.innerHeight);
   composer.addPass(new RenderPass(scene, camera));
+
+  // Depth of field: messa a fuoco sui prodotti (centro orbita) e sfondo
+  // leggermente sfocato. Solo su desktop: su mobile costa troppo e non si nota.
+  let bokeh = null;
+  if (!isMobile) {
+    bokeh = new BokehPass(scene, camera, {
+      focus: camera.position.distanceTo(controls.target),
+      aperture: 0.0011,
+      maxblur: 0.0065
+    });
+    // Il pass di profondità non deve vedere le aree di click invisibili né il pulviscolo
+    const hiddenInDepth = [];
+    scene.traverse(o => { if (o.userData && o.userData.isHitArea) hiddenInDepth.push(o); });
+    hiddenInDepth.push(dust);
+    const bokehRender = bokeh.render.bind(bokeh);
+    bokeh.render = function (r, writeBuffer, readBuffer, deltaTime, maskActive) {
+      const prev = hiddenInDepth.map(o => o.visible);
+      hiddenInDepth.forEach(o => { o.visible = false; });
+      bokehRender(r, writeBuffer, readBuffer, deltaTime, maskActive);
+      hiddenInDepth.forEach((o, i) => { o.visible = prev[i]; });
+    };
+    composer.addPass(bokeh);
+  }
 
   const bloom = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight),
@@ -1787,7 +1948,49 @@ function init() {
     0.82   // threshold: fioriscono solo luci ed emissivi più intensi
   );
   composer.addPass(bloom);
+
+  // Tone mapping ACES + conversione sRGB
   composer.addPass(new OutputPass());
+
+  // SMAA: antialiasing subpixel in post-produzione
+  const smaa = new SMAAPass(window.innerWidth * dpr, window.innerHeight * dpr);
+  composer.addPass(smaa);
+
+  // Vignettatura fotografica + grana leggerissima (dopo il tone mapping)
+  const vignettePass = new ShaderPass({
+    uniforms: {
+      tDiffuse: { value: null },
+      time: { value: 0 },
+      intensity: { value: isMobile ? 0.26 : 0.32 },
+      grain: { value: isMobile ? 0.014 : 0.02 }
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D tDiffuse;
+      uniform float time;
+      uniform float intensity;
+      uniform float grain;
+      varying vec2 vUv;
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(12.9898, 78.233)) + time * 37.0) * 43758.5453);
+      }
+      void main() {
+        vec4 c = texture2D(tDiffuse, vUv);
+        vec2 d = vUv - 0.5;
+        float vig = 1.0 - smoothstep(0.34, 0.86, length(d * vec2(1.06, 1.18)));
+        c.rgb *= mix(1.0, vig, intensity);
+        c.rgb += (hash(gl_FragCoord.xy) - 0.5) * grain;
+        gl_FragColor = vec4(c.rgb, 1.0);
+      }
+    `
+  });
+  composer.addPass(vignettePass);
 
   /* ============== RESIZE ============== */
   window.addEventListener('resize', () => {
@@ -1822,7 +2025,11 @@ function init() {
     }
 
     controls.update();
+    // La messa a fuoco segue il punto osservato (i prodotti al centro)
+    if (bokeh) bokeh.uniforms.focus.value = camera.position.distanceTo(controls.target);
+    vignettePass.uniforms.time.value = clock.elapsedTime;
     updateLabels();
+    renderer.shadowMap.needsUpdate = true; // una sola volta per frame
     composer.render();
 
     if (firstFrame) {
@@ -1849,6 +2056,11 @@ function init() {
     deskDecor,
     camera,
     controls,
+    composer,
+    bloom,
+    bokeh,
+    smaa,
+    vignettePass,
     openCard,
     closeCard,
     pickAt,
